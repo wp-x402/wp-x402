@@ -22,7 +22,6 @@ use function base64_encode;
 use function esc_html__;
 use function get_permalink;
 use function get_post;
-use function get_the_category;
 use function get_the_date;
 use function get_the_ID;
 use function get_the_title;
@@ -86,10 +85,7 @@ class ForBots extends AbstractPaywall
         }
 
         // 2. Validate paywall enabled for object or category.
-        if (
-            !Paywall::isPaywallEnabled(get_the_ID()) &&
-            Paywall::areCategoriesExcludedFromPaywall(get_the_category(get_the_ID()))
-        ) {
+        if (!Paywall::isPaywalled(get_the_ID())) {
             setHeader(__('Notice: Paywall Disabled for Object or Excluded by Category', 'wp-x402'));
             return;
         }
@@ -162,9 +158,12 @@ class ForBots extends AbstractPaywall
             $settlement = $this->facilitate(Api::ACTION_SETTLE, $payment_required, $paymentSignature);
             if (!is_wp_error($settlement) && self::isSettled($settlement)) {
                 $settled = self::getJsonBody($settlement);
-                $this->sendJsonResponse($data, WP_Http::OK, [
+                $response = $this->buildJsonResponse($data, WP_Http::OK, [
                     Api::HEADER_PAYMENT_RESPONSE => base64_encode(json_encode($settled, JSON_THROW_ON_ERROR)),
                 ]);
+                // Keep the payer's access, so a reader isn't charged again when the page reloads.
+                Access::grant($post->ID, $response);
+                $response->send();
 
                 // Telemetry: Success.
                 telemetry(

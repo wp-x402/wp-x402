@@ -52,6 +52,7 @@ $plugin
     ->add(new Paywall\Meta\Post($container))
     ->add(new Paywall\ForBots($container))
     ->add(new Paywall\ForHumans($container))
+    ->add(new Paywall\ForRestAndFeeds($container))
     ->addOnHook(Middleware\Middleware::class, 'rest_api_init')
     // Updates come from this repo's GitHub releases (the release zip asset), checked in the admin and on cron.
     ->addOnCondition(

@@ -16,6 +16,7 @@ use WpX402\WpX402\Models\PaymentRequired\UrlResource;
 use WpX402\WpX402\Networks\Mainnet;
 use WpX402\WpX402\Networks\Testnet;
 use WpX402\WpX402\Paywall\AbstractPaywall;
+use WpX402\WpX402\Paywall\Access;
 use WpX402\WpX402\Paywall\Entitlement;
 use WpX402\WpX402\Paywall\ForBots;
 use WpX402\WpX402\Settings\General;
@@ -35,6 +36,7 @@ use const JSON_THROW_ON_ERROR;
  */
 #[CoversClass(ForBots::class)]
 #[UsesClass(AbstractPaywall::class)]
+#[UsesClass(Access::class)]
 #[UsesClass(Api::class)]
 #[UsesClass(Bots::class)]
 #[UsesClass(PaymentRequired::class)]
