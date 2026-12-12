@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Tests;
 
+use DI\Container;
+use DI\ContainerBuilder;
 use Dwnload\WpSettingsApi\WpSettingsApi;
 use Multicoin\AddressValidator\WalletAddressValidator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use Symfony\Component\HttpFoundation\Request;
-use TheFrosty\WpUtilities\Plugin\Container;
 use TheFrosty\WpUtilities\Plugin\ContainerWriter;
 use TheFrosty\WpUtilities\Plugin\DefaultServiceProvider;
 use WpX402\WpX402\ServiceProvider;
@@ -30,7 +31,7 @@ class ServiceProviderTest extends TestCase
      */
     public function testGetDefinitions(): void
     {
-        $container = new Container();
+        $container = new ContainerBuilder()->useAutowiring(true)->build();
         foreach ((new ServiceProvider())->getDefinitions() as $id => $value) {
             ContainerWriter::set($container, $id, $value);
         }
@@ -61,7 +62,8 @@ class ServiceProviderTest extends TestCase
     public function testPluginContainer(): void
     {
         $container = $this->plugin->getContainer();
-        $this->assertNotNull($container);
+        // PluginFactory builds a PHP-DI container when PHP-DI is installed.
+        $this->assertInstanceOf(Container::class, $container);
         $this->assertTrue($container->has(ServiceProvider::LICENSE_DATA));
         $this->assertTrue($container->has(ServiceProvider::WALLET_ADDRESS_VALIDATOR));
     }
