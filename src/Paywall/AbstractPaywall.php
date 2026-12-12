@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Paywall;
 
+use Dwnload\EddSoftwareLicenseManager\Edd\License;
+use Multicoin\AddressValidator\WalletAddressValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use TheFrosty\WpUtilities\Api\WpRemote;
@@ -11,6 +13,7 @@ use TheFrosty\WpUtilities\Plugin\AbstractContainerProvider;
 use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestInterface;
 use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestTrait;
 use WP_Http;
+use WP_Post;
 use WpX402\WpX402\Api\Api;
 use WpX402\WpX402\Models\PaymentRequired;
 use WpX402\WpX402\Models\PaymentRequired\Accepts;
@@ -18,12 +21,15 @@ use WpX402\WpX402\Models\PaymentRequired\UrlResource;
 use WpX402\WpX402\Networks\Mainnet;
 use WpX402\WpX402\Networks\Testnet;
 use WpX402\WpX402\Schema\Payment;
+use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\Setting;
 use function apply_filters;
 use function base64_encode;
+use function current_user_can;
 use function defined;
 use function esc_html__;
 use function sprintf;
+use const WpX402\WpX402\PLUGIN_SLUG;
 
 /**
  * Class AbstractPaywall
@@ -35,6 +41,26 @@ abstract class AbstractPaywall extends AbstractContainerProvider implements
 {
 
     use HttpFoundationRequestTrait, WpRemote;
+
+    /**
+     * Is the paywall in force for the post, for the current user? It is when the post is paywalled, the wallet
+     * and license are valid, and the user can't edit the post (authors and editors always see their posts).
+     * @param WP_Post $post
+     * @return bool
+     */
+    protected function isPaywallActive(WP_Post $post): bool
+    {
+        if (current_user_can('edit_post', $post->ID) || !Paywall::isPaywalled($post->ID)) {
+            return false;
+        }
+
+        $validator = $this->getContainer()?->get(ServiceProvider::WALLET_ADDRESS_VALIDATOR);
+        if (!$validator instanceof WalletAddressValidator || !Api::isValidWallet($validator, Setting::getWallet())) {
+            return false;
+        }
+
+        return License::isActiveValid(PLUGIN_SLUG) && !License::isExpired(PLUGIN_SLUG);
+    }
 
     /**
      * Return the payment signature from the request.
