@@ -36,9 +36,9 @@ if (is_readable(__DIR__ . '/vendor/autoload.php')) {
 const PLUGIN_SLUG = 'wp-x402';
 const VERSION = '0.1.0';
 
-$plugin = PluginFactory::create(PLUGIN_SLUG);
+$plugin = PluginFactory::create(PLUGIN_SLUG, __FILE__);
+$plugin->addServiceProvider(new ServiceProvider());
 $container = $plugin->getContainer();
-$container->register(new ServiceProvider());
 
 $plugin
     ->add(new DisablePluginUpdateCheck())

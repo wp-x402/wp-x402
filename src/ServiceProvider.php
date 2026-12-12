@@ -8,18 +8,19 @@ use Dwnload\EddSoftwareLicenseManager\Edd\License;
 use Dwnload\WpSettingsApi\WpSettingsApi;
 use Multicoin\AddressValidator\CurrencyFactory;
 use Multicoin\AddressValidator\WalletAddressValidator;
-use Pimple\Container as PimpleContainer;
-use Pimple\ServiceProviderInterface;
+use Psr\Container\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
+use TheFrosty\WpUtilities\Plugin\DefaultServiceProvider;
 use WpX402\WpX402\Settings\Factory;
 use function apply_filters;
 use function is_array;
 
 /**
  * Class ServiceProvider
+ * Registers wp-utilities' default request & view entries, plus the plugin's own services.
  * @package WpX402
  */
-class ServiceProvider implements ServiceProviderInterface
+class ServiceProvider extends DefaultServiceProvider
 {
 
     public const string HTTP_FOUNDATION_REQUEST = 'http.request';
@@ -28,24 +29,29 @@ class ServiceProvider implements ServiceProviderInterface
     public const string WP_SETTINGS_API = 'wp_settings_api';
 
     /**
-     * Register services.
-     * @param PimpleContainer $pimple Container instance.
+     * Container definitions.
+     * @return array<string, callable>
      */
-    public function register(PimpleContainer $pimple): void
+    public function getDefinitions(): array
     {
-        $pimple[self::HTTP_FOUNDATION_REQUEST] = static fn(): Request => Request::createFromGlobals();
-        $pimple[self::LICENSE_DATA] = static fn(): array => self::getLicenseData();
-        $pimple[self::WALLET_ADDRESS_VALIDATOR] = static fn(): WalletAddressValidator => new WalletAddressValidator(
-            CurrencyFactory::createRegistry()
-        );
-        $pimple[self::WP_SETTINGS_API] = static fn(PimpleContainer $container): WpSettingsApi => new WpSettingsApi(
-            Factory::getPluginSettings($container[PLUGIN_SLUG])
-        );
+        return [
+            ...parent::getDefinitions(),
+            self::HTTP_FOUNDATION_REQUEST => static fn(ContainerInterface $container): Request => $container->get(
+                self::REQUEST
+            ),
+            self::LICENSE_DATA => static fn(): array => self::getLicenseData(),
+            self::WALLET_ADDRESS_VALIDATOR => static fn(): WalletAddressValidator => new WalletAddressValidator(
+                CurrencyFactory::createRegistry()
+            ),
+            self::WP_SETTINGS_API => static fn(ContainerInterface $container): WpSettingsApi => new WpSettingsApi(
+                Factory::getPluginSettings($container->get(PLUGIN_SLUG))
+            ),
+        ];
     }
 
     /**
      * Build the EDD License Manager's config data array.
-     * @return array
+     * @return array<string, int|string>
      */
     private static function getLicenseData(): array
     {
