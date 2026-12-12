@@ -10,6 +10,7 @@
  * Requires PHP: 8.4
  * Plugin URI: https://github.com/wp-x402/wp-x402
  * GitHub Plugin URI: https://github.com/wp-x402/wp-x402
+ * Update URI: https://github.com/wp-x402/wp-x402
  * Primary Branch: main
  * Release Asset: true
  */
@@ -24,10 +25,13 @@ use Exception;
 use ReflectionClass;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
 use TheFrosty\WpUtilities\WpAdmin\DisablePluginUpdateCheck;
+use TheFrosty\WpUtilities\WpAdmin\GitHubUpdateChecker;
 use TheFrosty\WpUtilities\WpAdmin\RestrictManagePosts;
 use WpX402\WpX402\Settings\Factory;
 use function defined;
+use function is_admin;
 use function is_readable;
+use function wp_doing_cron;
 
 if (is_readable(__DIR__ . '/vendor/autoload.php')) {
     include_once __DIR__ . '/vendor/autoload.php';
@@ -35,6 +39,7 @@ if (is_readable(__DIR__ . '/vendor/autoload.php')) {
 
 const PLUGIN_SLUG = 'wp-x402';
 const VERSION = '0.1.0';
+const GITHUB_REPOSITORY = 'wp-x402/wp-x402';
 
 $plugin = PluginFactory::create(PLUGIN_SLUG, __FILE__);
 $plugin->addServiceProvider(new ServiceProvider());
@@ -48,6 +53,11 @@ $plugin
     ->add(new Paywall\ForBots($container))
     ->add(new Paywall\ForHumans($container))
     ->addOnHook(Middleware\Middleware::class, 'rest_api_init');
+
+// Updates come from this repo's GitHub releases (the release zip asset), checked in the admin and on cron.
+if (is_admin() || wp_doing_cron()) {
+    $plugin->add(new GitHubUpdateChecker(GITHUB_REPOSITORY));
+}
 
 if (is_admin()) {
     $plugin
