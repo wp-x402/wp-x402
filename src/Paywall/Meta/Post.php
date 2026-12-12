@@ -37,7 +37,7 @@ class Post extends CarbonFields
      */
     protected function filterKeys(array $options, string $post_type): array
     {
-        if ($post_type === 'post') {
+        if ($post_type === PaywallInterface::POST_TYPE) {
             $options[$this->getName(PaywallInterface::PAYWALL_ENABLED)] = [
                 new OptionValueLabel(
                     $this->getName(PaywallInterface::PAYWALL_ENABLED),
@@ -57,7 +57,7 @@ class Post extends CarbonFields
      */
     protected function filterValues(array $options, string $post_type): array
     {
-        if ($post_type === 'post') {
+        if ($post_type === PaywallInterface::POST_TYPE) {
             $options[$this->getName(PaywallInterface::PAYWALL_ENABLED)] = [
                 new OptionValueLabel(self::DEFAULT_VALUE, 'Enabled'),
                 new OptionValueLabel('COMPARE:=:', 'Disabled'),
@@ -85,7 +85,7 @@ class Post extends CarbonFields
     protected function registerFields(): void
     {
         $this->postMetaContainer(esc_html('x402 Paywall Settings'))
-            ->where('post_type', '=', 'post')
+            ->where('post_type', '=', PaywallInterface::POST_TYPE)
             ->add_fields($this->addFields())
             ->set_context('side')
             ->set_priority('low');

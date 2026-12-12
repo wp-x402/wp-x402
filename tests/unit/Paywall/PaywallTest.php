@@ -27,6 +27,7 @@ class PaywallTest extends TestCase
 {
 
     private const string CHECKED = 'yes';
+    private const string PAGE = 'page';
     private const string TAXONOMY = 'category';
     private const string UNCHECKED = '';
 
@@ -82,6 +83,20 @@ class PaywallTest extends TestCase
         }
 
         $this->assertSame($expected, Paywall::isPaywalled($this->post_id));
+    }
+
+    /**
+     * Test isPaywalled() leaves pages alone: only posts have the paywall settings.
+     */
+    public function testIsPaywalledSkipsPages(): void
+    {
+        $this->post_id = (int)wp_insert_post([
+            'post_title' => __FUNCTION__,
+            'post_status' => 'publish',
+            'post_type' => self::PAGE,
+        ]);
+
+        $this->assertFalse(Paywall::isPaywalled($this->post_id));
     }
 
     /**
