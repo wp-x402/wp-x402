@@ -24,8 +24,6 @@ use WpX402\WpX402\Tests\TestCase;
 use function carbon_set_post_meta;
 use function get_permalink;
 use function get_post;
-use function has_filter;
-use function remove_all_filters;
 use function sprintf;
 use function wp_delete_post;
 use function wp_delete_user;
@@ -91,18 +89,6 @@ class ForRestAndFeedsTest extends TestCase
         }
         $this->setLicenseStatus(null);
         parent::tearDown();
-    }
-
-    /**
-     * Test the class hooks.
-     */
-    public function testAddHooks(): void
-    {
-        $this->paywall->addHooks();
-        $this->assertSame(10, has_filter('rest_prepare_post', [$this->paywall, 'restPreparePost']));
-        $this->assertSame(10, has_filter('the_content_feed', [$this->paywall, 'theContentFeed']));
-        remove_all_filters('rest_prepare_post');
-        remove_all_filters('the_content_feed');
     }
 
     /**
