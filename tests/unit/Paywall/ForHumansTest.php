@@ -37,7 +37,10 @@ use function remove_all_filters;
 use function sprintf;
 use function time;
 use function wp_delete_post;
+use function wp_dequeue_script;
+use function wp_deregister_script;
 use function wp_insert_post;
+use function wp_script_is;
 use const HOUR_IN_SECONDS;
 use const JSON_THROW_ON_ERROR;
 
@@ -162,7 +165,34 @@ class ForHumansTest extends TestCase
     }
 
     /**
-     * Test the paywall carries the post's PaymentRequired object.
+     * Test enqueueScripts() loads the payment script on a paywalled post's page.
+     */
+    public function testEnqueueScripts(): void
+    {
+        $this->paywall->setPlugin($this->plugin);
+        $this->goToPost();
+        $this->invoke($this->paywall, 'enqueueScripts');
+
+        $this->assertTrue(wp_script_is(ForHumans::SCRIPT_HANDLE));
+        wp_dequeue_script(ForHumans::SCRIPT_HANDLE);
+        wp_deregister_script(ForHumans::SCRIPT_HANDLE);
+    }
+
+    /**
+     * Test enqueueScripts() skips posts that aren't paywalled.
+     */
+    public function testEnqueueScriptsWhenDisabled(): void
+    {
+        carbon_set_post_meta($this->post->ID, PaywallInterface::PAYWALL_ENABLED, self::UNCHECKED);
+        $this->paywall->setPlugin($this->plugin);
+        $this->goToPost();
+        $this->invoke($this->paywall, 'enqueueScripts');
+
+        $this->assertFalse(wp_script_is(ForHumans::SCRIPT_HANDLE));
+    }
+
+    /**
+     * Test the paywall carries the post's PaymentRequired object, and a hidden pay button for the script.
      */
     public function testPaywallCarriesPaymentRequired(): void
     {
@@ -175,6 +205,7 @@ class ForHumansTest extends TestCase
             (string)get_permalink($this->post),
             $payment_required[PaymentRequired::RESOURCE][UrlResource::URL]
         );
+        $this->assertStringContainsString('class="wp-x402-paywall__pay" hidden', $content);
     }
 
     /**

@@ -28,9 +28,12 @@ use function str_ends_with;
 use function str_replace;
 use function strpos;
 use function substr;
+use function wp_enqueue_script;
+use function wp_localize_script;
 use function wp_trim_words;
 use function wpautop;
 use const JSON_THROW_ON_ERROR;
+use const WpX402\WpX402\VERSION;
 
 /**
  * Class ForHumans
@@ -51,11 +54,17 @@ class ForHumans extends AbstractPaywall
     public const string MORE = '&hellip;';
 
     /**
+     * The browser payment script's handle.
+     */
+    public const string SCRIPT_HANDLE = 'wp-x402-paywall';
+
+    /**
      * Add class hooks.
      */
     public function addHooks(): void
     {
         $this->addAction('template_redirect', [$this, 'templateRedirect']);
+        $this->addAction('wp_enqueue_scripts', [$this, 'enqueueScripts']);
         $this->addFilter('the_content', [$this, 'theContent']);
     }
 
@@ -73,6 +82,33 @@ class ForHumans extends AbstractPaywall
             define('DONOTCACHEPAGE', true);
         }
         nocache_headers();
+    }
+
+    /**
+     * Load the browser payment script on a paywalled post's page.
+     * It pays with the reader's browser wallet (EVM networks), which gets them the access cookie, then reloads.
+     */
+    protected function enqueueScripts(): void
+    {
+        $post = get_post();
+        if (!is_singular() || !$post instanceof WP_Post || !$this->isPaywallActive($post)) {
+            return;
+        }
+
+        wp_enqueue_script(
+            self::SCRIPT_HANDLE,
+            $this->getPlugin()->getUrl('assets/js/paywall.js'),
+            [],
+            VERSION,
+            ['in_footer' => true, 'strategy' => 'defer']
+        );
+        wp_localize_script(self::SCRIPT_HANDLE, 'wpX402Paywall', [
+            'failed' => esc_html__('The payment didn\'t go through. Please try again.', 'wp-x402'),
+            'noWallet' => esc_html__('Install a browser wallet, like Coinbase Wallet or MetaMask, to pay.', 'wp-x402'),
+            'paying' => esc_html__('Confirm the payment in your wallet…', 'wp-x402'),
+            'unsupported' => esc_html__('This network can\'t be paid from the browser yet.', 'wp-x402'),
+            'verifying' => esc_html__('Verifying your payment…', 'wp-x402'),
+        ]);
     }
 
     /**
@@ -140,7 +176,9 @@ class ForHumans extends AbstractPaywall
     {
         $payment_required = $this->getPaymentRequired((string)get_permalink($post));
         $html = sprintf(
-            '<div class="wp-x402-paywall" data-payment-required="%1$s"><p><strong>%2$s</strong></p><p>%3$s</p></div>',
+            '<div class="wp-x402-paywall" data-payment-required="%1$s"><p><strong>%2$s</strong></p><p>%3$s</p>' .
+            '<p><button type="button" class="wp-x402-paywall__pay" hidden>%4$s</button></p>' .
+            '<p class="wp-x402-paywall__status" role="status" aria-live="polite"></p></div>',
             esc_attr(base64_encode(json_encode($payment_required->toArray(), JSON_THROW_ON_ERROR))),
             esc_html__('Keep reading', 'wp-x402'),
             esc_html(
@@ -149,7 +187,8 @@ class ForHumans extends AbstractPaywall
                     __('Pay %s in USDC to read the rest of this post.', 'wp-x402'),
                     Setting::getPrice()
                 )
-            )
+            ),
+            esc_html__('Pay with your wallet', 'wp-x402')
         );
 
         return (string)apply_filters('wp_x402_paywall_html', $html, $post, $payment_required);
