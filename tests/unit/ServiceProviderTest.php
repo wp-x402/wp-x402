@@ -7,12 +7,13 @@ namespace WpX402\WpX402\Tests;
 use Dwnload\WpSettingsApi\WpSettingsApi;
 use Multicoin\AddressValidator\WalletAddressValidator;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use Symfony\Component\HttpFoundation\Request;
 use TheFrosty\WpUtilities\Plugin\Container;
 use TheFrosty\WpUtilities\Plugin\ContainerWriter;
 use TheFrosty\WpUtilities\Plugin\DefaultServiceProvider;
 use WpX402\WpX402\ServiceProvider;
-use const WpX402\WpX402\PLUGIN_SLUG;
+use WpX402\WpX402\Settings\Factory;
 use const WpX402\WpX402\VERSION;
 
 /**
@@ -20,6 +21,7 @@ use const WpX402\WpX402\VERSION;
  * @package WpX402\WpX402\Tests
  */
 #[CoversClass(ServiceProvider::class)]
+#[UsesClass(Factory::class)]
 class ServiceProviderTest extends TestCase
 {
 
@@ -29,7 +31,6 @@ class ServiceProviderTest extends TestCase
     public function testGetDefinitions(): void
     {
         $container = new Container();
-        ContainerWriter::set($container, PLUGIN_SLUG, $this->plugin);
         foreach ((new ServiceProvider())->getDefinitions() as $id => $value) {
             ContainerWriter::set($container, $id, $value);
         }

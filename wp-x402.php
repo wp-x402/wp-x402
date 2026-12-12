@@ -42,7 +42,7 @@ $container = $plugin->getContainer();
 
 $plugin
     ->add(new DisablePluginUpdateCheck())
-    ->add(new Edd\LicenseManager($plugin, $container->get(ServiceProvider::LICENSE_DATA)))
+    ->add(new Edd\LicenseManager($plugin, ServiceProvider::getLicenseData()))
     ->add(new Paywall\Meta\Category($container))
     ->add(new Paywall\Meta\Post($container))
     ->add(new Paywall\ForBots($container))
@@ -66,6 +66,9 @@ $plugin->initialize();
 
 register_activation_hook(__FILE__, static function () use ($plugin): void {
     $manager = $plugin->getInit()->getWpHookObject(Edd\LicenseManager::class);
+    if (!$manager instanceof Edd\LicenseManager) {
+        return;
+    }
     try {
         (new ReflectionClass($manager))->getMethod('scheduleEvents')->invoke($manager);
     } catch (Exception) {

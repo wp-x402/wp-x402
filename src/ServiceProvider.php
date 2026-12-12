@@ -11,6 +11,7 @@ use Multicoin\AddressValidator\WalletAddressValidator;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use TheFrosty\WpUtilities\Plugin\DefaultServiceProvider;
+use TheFrosty\WpUtilities\Plugin\PluginFactory;
 use WpX402\WpX402\Settings\Factory;
 use function apply_filters;
 use function is_array;
@@ -30,31 +31,34 @@ class ServiceProvider extends DefaultServiceProvider
 
     /**
      * Container definitions.
-     * @return array<string, callable>
+     * @return array<string, mixed>
      */
     public function getDefinitions(): array
     {
         return [
             ...parent::getDefinitions(),
-            self::HTTP_FOUNDATION_REQUEST => static fn(ContainerInterface $container): Request => $container->get(
-                self::REQUEST
-            ),
+            self::HTTP_FOUNDATION_REQUEST => static function (ContainerInterface $container): Request {
+                $request = $container->get(self::REQUEST);
+
+                return $request instanceof Request ? $request : Request::createFromGlobals();
+            },
             self::LICENSE_DATA => static fn(): array => self::getLicenseData(),
             self::WALLET_ADDRESS_VALIDATOR => static fn(): WalletAddressValidator => new WalletAddressValidator(
                 CurrencyFactory::createRegistry()
             ),
-            self::WP_SETTINGS_API => static fn(ContainerInterface $container): WpSettingsApi => new WpSettingsApi(
-                Factory::getPluginSettings($container->get(PLUGIN_SLUG))
+            self::WP_SETTINGS_API => static fn(): WpSettingsApi => new WpSettingsApi(
+                Factory::getPluginSettings(PluginFactory::create(PLUGIN_SLUG))
             ),
         ];
     }
 
     /**
      * Build the EDD License Manager's config data array.
-     * @return array<string, int|string>
+     * @return array<string, mixed>
      */
-    private static function getLicenseData(): array
+    public static function getLicenseData(): array
     {
+        /** @var array<string, mixed>|null $data */
         static $data;
         if (is_array($data)) {
             return $data;
