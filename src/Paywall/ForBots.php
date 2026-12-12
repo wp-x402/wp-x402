@@ -22,7 +22,6 @@ use function base64_encode;
 use function esc_html__;
 use function get_permalink;
 use function get_post;
-use function get_the_category;
 use function get_the_date;
 use function get_the_ID;
 use function get_the_title;
@@ -86,10 +85,7 @@ class ForBots extends AbstractPaywall
         }
 
         // 2. Validate paywall enabled for object or category.
-        if (
-            !Paywall::isPaywallEnabled(get_the_ID()) &&
-            Paywall::areCategoriesExcludedFromPaywall(get_the_category(get_the_ID()))
-        ) {
+        if (!Paywall::isPaywalled(get_the_ID())) {
             setHeader(__('Notice: Paywall Disabled for Object or Excluded by Category', 'wp-x402'));
             return;
         }
