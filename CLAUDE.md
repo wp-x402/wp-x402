@@ -38,7 +38,7 @@ Key components:
 
 ### Prerequisites
 
-- PHP 8.3 or higher
+- PHP 8.4 or higher
 - WordPress 6.8 or higher
 - Composer for dependency management
 
