@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Tests;
 
+use DI\Container;
+use Dwnload\EddSoftwareLicenseManager\Edd\License;
 use PHPUnit\Framework\TestCase as PhpUnitTestCase;
 use ReflectionMethod;
 use ReflectionProperty;
 use Symfony\Component\HttpFoundation\Request;
 use TheFrosty\WpUtilities\Plugin\Plugin;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
+use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\General;
 use WpX402\WpX402\Settings\Misc;
 use function add_filter;
@@ -75,6 +78,25 @@ class TestCase extends PhpUnitTestCase
     protected function setMiscSettings(array $settings): void
     {
         update_option(Misc::SECTION_ID, $settings);
+    }
+
+    /**
+     * Return a container with the plugin's services.
+     * @return Container
+     */
+    protected function getContainer(): Container
+    {
+        return new Container((new ServiceProvider())->getDefinitions());
+    }
+
+    /**
+     * Set the plugin's license status in License's static cache. Null clears the cache.
+     * @param string|null $status
+     */
+    protected function setLicenseStatus(?string $status): void
+    {
+        $data = $status === null ? [] : [PLUGIN_SLUG => ['status' => $status]];
+        (new ReflectionProperty(License::class, 'data'))->setValue(null, $data);
     }
 
     /**

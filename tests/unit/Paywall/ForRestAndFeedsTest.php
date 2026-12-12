@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Tests\Paywall;
 
-use DI\Container;
-use Dwnload\EddSoftwareLicenseManager\Edd\License;
 use Dwnload\EddSoftwareLicenseManager\Edd\Models\LicenseStatus;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
-use ReflectionProperty;
 use WP_Post;
 use WP_REST_Response;
 use WpX402\WpX402\Api\Api;
@@ -31,7 +28,6 @@ use function wp_insert_post;
 use function wp_insert_user;
 use function wp_set_current_user;
 use const ABSPATH;
-use const WpX402\WpX402\PLUGIN_SLUG;
 
 /**
  * Class ForRestAndFeedsTest
@@ -66,7 +62,7 @@ class ForRestAndFeedsTest extends TestCase
             sprintf(General::WALLET, 'base') => self::EVM_WALLET,
         ]);
         $this->setLicenseStatus(LicenseStatus::LICENSE_VALID);
-        $this->paywall = new ForRestAndFeeds(new Container((new ServiceProvider())->getDefinitions()));
+        $this->paywall = new ForRestAndFeeds($this->getContainer());
         $this->post = get_post(wp_insert_post([
             'post_title' => __CLASS__,
             'post_content' => self::CONTENT,
@@ -172,15 +168,5 @@ class ForRestAndFeedsTest extends TestCase
         ]);
 
         return $this->invoke($this->paywall, 'restPreparePost', $response, $this->post);
-    }
-
-    /**
-     * Set the plugin's license status in License's static cache. Null clears the cache.
-     * @param string|null $status
-     */
-    private function setLicenseStatus(?string $status): void
-    {
-        $data = $status === null ? [] : [PLUGIN_SLUG => ['status' => $status]];
-        (new ReflectionProperty(License::class, 'data'))->setValue(null, $data);
     }
 }

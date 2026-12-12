@@ -1,0 +1,215 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WpX402\WpX402\Tests\Paywall;
+
+use Dwnload\EddSoftwareLicenseManager\Edd\Models\LicenseStatus;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
+use WP_Post;
+use WP_Query;
+use WpX402\WpX402\Api\Api;
+use WpX402\WpX402\Models\PaymentRequired;
+use WpX402\WpX402\Models\PaymentRequired\Accepts;
+use WpX402\WpX402\Models\PaymentRequired\UrlResource;
+use WpX402\WpX402\Networks\Mainnet;
+use WpX402\WpX402\Networks\Testnet;
+use WpX402\WpX402\Paywall\AbstractPaywall;
+use WpX402\WpX402\Paywall\Entitlement;
+use WpX402\WpX402\Paywall\ForHumans;
+use WpX402\WpX402\Paywall\Paywall;
+use WpX402\WpX402\Paywall\PaywallInterface;
+use WpX402\WpX402\ServiceProvider;
+use WpX402\WpX402\Settings\General;
+use WpX402\WpX402\Settings\Setting;
+use WpX402\WpX402\Tests\TestCase;
+use function add_filter;
+use function base64_decode;
+use function carbon_set_post_meta;
+use function get_permalink;
+use function get_post;
+use function json_decode;
+use function preg_match;
+use function remove_all_filters;
+use function sprintf;
+use function wp_delete_post;
+use function wp_insert_post;
+use const JSON_THROW_ON_ERROR;
+
+/**
+ * Class ForHumansTest
+ * @package WpX402\WpX402\Tests\Paywall
+ */
+#[CoversClass(ForHumans::class)]
+#[UsesClass(AbstractPaywall::class)]
+#[UsesClass(Api::class)]
+#[UsesClass(Entitlement::class)]
+#[UsesClass(Mainnet::class)]
+#[UsesClass(PaymentRequired::class)]
+#[UsesClass(Accepts::class)]
+#[UsesClass(UrlResource::class)]
+#[UsesClass(Paywall::class)]
+#[UsesClass(ServiceProvider::class)]
+#[UsesClass(Setting::class)]
+#[UsesClass(Testnet::class)]
+class ForHumansTest extends TestCase
+{
+
+    private const string EVM_WALLET = '0x209693Bc6afc0C5328bA36FaF03C514EF312287C';
+    private const string EXCERPT = 'The free teaser.';
+    private const string FREE = '<p>The free part.</p>';
+    private const string PAID = '<p>The paid part.</p>';
+    private const int TEASER_LENGTH = 3;
+    private const string UNCHECKED = '';
+
+    private ForHumans $paywall;
+    private WP_Post $post;
+    private ?WP_Query $wp_query;
+    private ?WP_Query $wp_the_query;
+
+    /**
+     * Setup.
+     */
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->setGeneralSettings([
+            General::ACCOUNT => 'base',
+            sprintf(General::WALLET, 'base') => self::EVM_WALLET,
+        ]);
+        $this->setLicenseStatus(LicenseStatus::LICENSE_VALID);
+        $this->paywall = new ForHumans($this->getContainer());
+        $this->post = get_post(wp_insert_post([
+            'post_title' => __CLASS__,
+            'post_content' => self::FREE . self::PAID,
+            'post_status' => 'publish',
+        ]));
+        $this->wp_query = $GLOBALS['wp_query'] ?? null;
+        $this->wp_the_query = $GLOBALS['wp_the_query'] ?? null;
+    }
+
+    /**
+     * Tear down.
+     */
+    public function tearDown(): void
+    {
+        $GLOBALS['wp_query'] = $this->wp_query;
+        $GLOBALS['wp_the_query'] = $this->wp_the_query;
+        unset($GLOBALS['post']);
+        wp_delete_post($this->post->ID, true);
+        $this->setLicenseStatus(null);
+        parent::tearDown();
+    }
+
+    /**
+     * Test theContent() replaces the content with the first words and the paywall.
+     */
+    public function testTheContentShowsTeaserAndPaywall(): void
+    {
+        add_filter('excerpt_length', static fn(): int => self::TEASER_LENGTH);
+        $this->goToPost();
+        $content = $this->theContent(self::FREE . self::PAID);
+        remove_all_filters('excerpt_length');
+
+        $this->assertStringContainsString('The free part.' . ForHumans::MORE, $content);
+        $this->assertStringNotContainsString('The paid part.', $content);
+        $this->assertStringContainsString('class="wp-x402-paywall"', $content);
+    }
+
+    /**
+     * Test theContent() gives a post no longer than the teaser no teaser, only the paywall.
+     */
+    public function testTheContentHidesShortPost(): void
+    {
+        $this->goToPost();
+        $content = $this->theContent(self::FREE . self::PAID);
+
+        $this->assertStringNotContainsString('The free part.', $content);
+        $this->assertStringContainsString('class="wp-x402-paywall"', $content);
+    }
+
+    /**
+     * Test theContent() shows the content before the "more" tag.
+     */
+    public function testTheContentStopsAtMoreTag(): void
+    {
+        $this->goToPost();
+        $more = sprintf('<p><span id="more-%d"></span></p>', $this->post->ID);
+        $content = $this->theContent(self::FREE . $more . self::PAID);
+
+        $this->assertStringStartsWith(self::FREE, $content);
+        $this->assertStringNotContainsString('The paid part.', $content);
+    }
+
+    /**
+     * Test theContent() shows the manual excerpt.
+     */
+    public function testTheContentShowsExcerpt(): void
+    {
+        $this->post->post_excerpt = self::EXCERPT;
+        $this->goToPost();
+        $content = $this->theContent(self::FREE . self::PAID);
+
+        $this->assertStringContainsString(self::EXCERPT, $content);
+        $this->assertStringNotContainsString('The paid part.', $content);
+    }
+
+    /**
+     * Test the paywall carries the post's PaymentRequired object.
+     */
+    public function testPaywallCarriesPaymentRequired(): void
+    {
+        $this->goToPost();
+        $content = $this->theContent(self::FREE . self::PAID);
+
+        $this->assertSame(1, preg_match('/data-payment-required="([^"]+)"/', $content, $matches));
+        $payment_required = json_decode(base64_decode($matches[1]), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(
+            (string)get_permalink($this->post),
+            $payment_required[PaymentRequired::RESOURCE][UrlResource::URL]
+        );
+    }
+
+    /**
+     * Test theContent() keeps the content when the post's paywall is off.
+     */
+    public function testTheContentKeepsContentWhenDisabled(): void
+    {
+        carbon_set_post_meta($this->post->ID, PaywallInterface::PAYWALL_ENABLED, self::UNCHECKED);
+        $this->goToPost();
+
+        $this->assertSame(self::FREE . self::PAID, $this->theContent(self::FREE . self::PAID));
+    }
+
+    /**
+     * Test theContent() keeps the content outside the main query's loop (archives, widgets, excerpts).
+     */
+    public function testTheContentKeepsContentOutsideTheLoop(): void
+    {
+        $GLOBALS['post'] = $this->post;
+
+        $this->assertSame(self::FREE . self::PAID, $this->theContent(self::FREE . self::PAID));
+    }
+
+    /**
+     * Set up the main query for the post, inside the loop.
+     */
+    private function goToPost(): void
+    {
+        $query = new WP_Query(['p' => $this->post->ID]);
+        $GLOBALS['wp_query'] = $GLOBALS['wp_the_query'] = $query;
+        $query->the_post();
+        $GLOBALS['post'] = $this->post;
+    }
+
+    /**
+     * Run theContent().
+     * @param string $content
+     * @return string
+     */
+    private function theContent(string $content): string
+    {
+        return $this->invoke($this->paywall, 'theContent', $content);
+    }
+}

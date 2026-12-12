@@ -4,18 +4,48 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Paywall;
 
-use Dwnload\EddSoftwareLicenseManager\Edd\License;
-use WpX402\WpX402\Api\Api;
-use WpX402\WpX402\ServiceProvider;
+use WP_Post;
 use WpX402\WpX402\Settings\Setting;
-use const WpX402\WpX402\PLUGIN_SLUG;
+use function __;
+use function apply_filters;
+use function base64_encode;
+use function esc_attr;
+use function esc_html;
+use function esc_html__;
+use function force_balance_tags;
+use function get_permalink;
+use function get_post;
+use function has_excerpt;
+use function in_the_loop;
+use function is_main_query;
+use function is_singular;
+use function json_encode;
+use function sprintf;
+use function str_ends_with;
+use function str_replace;
+use function strpos;
+use function substr;
+use function wp_trim_words;
+use function wpautop;
+use const JSON_THROW_ON_ERROR;
 
 /**
  * Class ForHumans
+ * Replaces a paywalled post's content with a teaser and the paywall, on the post's own page.
  * @package WpX402\WpX402\Paywall
  */
 class ForHumans extends AbstractPaywall
 {
+
+    /**
+     * WordPress' default excerpt length, in words.
+     */
+    public const int EXCERPT_LENGTH = 55;
+
+    /**
+     * Appended to a trimmed teaser.
+     */
+    public const string MORE = '&hellip;';
 
     /**
      * Add class hooks.
@@ -26,36 +56,82 @@ class ForHumans extends AbstractPaywall
     }
 
     /**
-     * Redirect based on current template conditions.
+     * Replace the main post's content with a teaser and the paywall.
+     * Only the main query's singular post is paywalled here; archives, widgets and excerpts are left alone.
+     * The REST API and feeds are handled by ForRestAndFeeds.
      * @param string $content
+     * @return string
      * @throws \JsonException
-     * @throws \TheFrosty\WpUtilities\Exceptions\TerminationException
-     * @throws \Exception
      */
     protected function theContent(string $content): string
     {
-        // 1. Validate the wallet.
-        $wallet = Setting::getWallet();
-        $validator = $this->getContainer()?->get(ServiceProvider::WALLET_ADDRESS_VALIDATOR);
-        if (!Api::isValidWallet($validator, $wallet)) {
-            $prefix = '<!-- x402 Error: Invalid Wallet Address. -->';
-            return $prefix . $content; // @TODO we should look into doing something if a wallet is invalid
+        $post = get_post();
+        if (
+            !is_singular() ||
+            !in_the_loop() ||
+            !is_main_query() ||
+            !$post instanceof WP_Post ||
+            !$this->isPaywallActive($post)
+        ) {
+            return $content;
         }
 
-        // 2. Validate paywall enabled for object or category.
-        if (!Paywall::isPaywalled(get_the_ID())) {
-            $prefix = '<!-- x402 Notice: Paywall Disabled for Object or Excluded by Category. -->';
-            return $prefix . $content;
+        return $this->getTeaser($post, $content) . $this->getPaywallHtml($post);
+    }
+
+    /**
+     * Return the free part of the post: the content before the "more" tag, else the manual excerpt,
+     * else the first words of the content (`excerpt_length`, 55 by default) when the post is longer than that.
+     * @param WP_Post $post
+     * @param string $content The rendered content.
+     * @return string
+     */
+    protected function getTeaser(WP_Post $post, string $content): string
+    {
+        $position = strpos($content, sprintf('<span id="more-%d"></span>', $post->ID));
+        if ($position !== false) {
+            return force_balance_tags(substr($content, 0, $position));
         }
 
-        // 3. Validate the license.
-        if (!License::isActiveValid(PLUGIN_SLUG) || License::isExpired(PLUGIN_SLUG)) {
-            $prefix = '<!-- x402 Error: Invalid or Expired License. -->';
-            return $prefix . $content;
+        if (has_excerpt($post)) {
+            return wpautop(esc_html($post->post_excerpt));
         }
 
-        return <<<HTML
-            <div style="filter:blur(5px); text-shadow:0 0 2px #000; z-index:-999">$content</div>
-            HTML;
+        // Space out the tags, so words in neighbouring blocks don't run together once they're stripped.
+        $length = (int)apply_filters('excerpt_length', self::EXCERPT_LENGTH);
+        $teaser = wp_trim_words(str_replace('<', ' <', $content), $length, self::MORE);
+
+        // A post no longer than the teaser would be given away whole, so it gets no teaser.
+        if (!str_ends_with($teaser, self::MORE)) {
+            return '';
+        }
+
+        return wpautop(esc_html($teaser));
+    }
+
+    /**
+     * Return the paywall HTML. It carries the base64 encoded x402 PaymentRequired object, for the browser
+     * payment script. Filter with `wp_x402_paywall_html`.
+     * @param WP_Post $post
+     * @return string
+     * @throws \JsonException
+     */
+    protected function getPaywallHtml(WP_Post $post): string
+    {
+        $payment_required = $this->getPaymentRequired((string)get_permalink($post));
+        $html = sprintf(
+            '<div class="wp-x402-paywall" data-payment-required="%1$s"><p><strong>%2$s</strong></p><p>%3$s</p></div>',
+            esc_attr(base64_encode(json_encode($payment_required->toArray(), JSON_THROW_ON_ERROR))),
+            esc_html__('Keep reading', 'wp-x402'),
+            esc_html(
+                sprintf(
+                    /* translators: %s: The post's price, e.g. $0.01. */
+                    __('Pay %s in USDC to read the rest of this post.', 'wp-x402'),
+                    Setting::getPrice()
+                )
+            )
+        );
+
+        return (string)apply_filters('wp_x402_paywall_html', $html, $post, $payment_required);
     }
 }
