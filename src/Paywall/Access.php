@@ -11,8 +11,8 @@ use WpX402\WpX402\Settings\Setting;
 use function explode;
 use function hash_equals;
 use function hash_hmac;
-use function is_string;
 use function is_ssl;
+use function is_string;
 use function sprintf;
 use function time;
 use function wp_salt;
@@ -69,7 +69,8 @@ class Access
      */
     public static function has(int $post_id, ?Request $request): bool
     {
-        $value = $request?->cookies->get(self::getCookieName($post_id));
+        // Read the raw cookies: InputBag::get() throws on an array value, like `name[]=x`.
+        $value = $request?->cookies->all()[self::getCookieName($post_id)] ?? null;
         if (!is_string($value) || $value === '') {
             return false;
         }
