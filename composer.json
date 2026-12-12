@@ -19,13 +19,13 @@
     },
     "optimize-autoloader": true,
     "platform": {
-      "php": "8.3"
+      "php": "8.4.1"
     },
     "preferred-install": "dist",
     "sort-packages": true
   },
   "require": {
-    "php": "^8.3",
+    "php": "^8.4",
     "ext-intl": "*",
     "dwnload/edd-software-license-manager": "^2.3",
     "dwnload/wp-settings-api": "^3.10",
@@ -41,7 +41,7 @@
     "dealerdirect/phpcodesniffer-composer-installer": "^1.0.0",
     "phpcompatibility/php-compatibility": "*",
     "phpunit/php-code-coverage": "^11",
-    "phpunit/phpunit": "^11",
+    "phpunit/phpunit": "^11.1",
     "rector/rector": "^2.0",
     "roots/wordpress": "^6.8",
     "slevomat/coding-standard": "~8.18",
