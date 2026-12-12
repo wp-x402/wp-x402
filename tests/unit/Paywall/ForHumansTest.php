@@ -7,6 +7,7 @@ namespace WpX402\WpX402\Tests\Paywall;
 use Dwnload\EddSoftwareLicenseManager\Edd\Models\LicenseStatus;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use Symfony\Component\HttpFoundation\Request;
 use WP_Post;
 use WP_Query;
 use WpX402\WpX402\Api\Api;
@@ -16,6 +17,7 @@ use WpX402\WpX402\Models\PaymentRequired\UrlResource;
 use WpX402\WpX402\Networks\Mainnet;
 use WpX402\WpX402\Networks\Testnet;
 use WpX402\WpX402\Paywall\AbstractPaywall;
+use WpX402\WpX402\Paywall\Access;
 use WpX402\WpX402\Paywall\Entitlement;
 use WpX402\WpX402\Paywall\ForHumans;
 use WpX402\WpX402\Paywall\Paywall;
@@ -33,8 +35,10 @@ use function json_decode;
 use function preg_match;
 use function remove_all_filters;
 use function sprintf;
+use function time;
 use function wp_delete_post;
 use function wp_insert_post;
+use const HOUR_IN_SECONDS;
 use const JSON_THROW_ON_ERROR;
 
 /**
@@ -43,6 +47,7 @@ use const JSON_THROW_ON_ERROR;
  */
 #[CoversClass(ForHumans::class)]
 #[UsesClass(AbstractPaywall::class)]
+#[UsesClass(Access::class)]
 #[UsesClass(Api::class)]
 #[UsesClass(Entitlement::class)]
 #[UsesClass(Mainnet::class)]
@@ -97,6 +102,7 @@ class ForHumansTest extends TestCase
         $GLOBALS['wp_query'] = $this->wp_query;
         $GLOBALS['wp_the_query'] = $this->wp_the_query;
         unset($GLOBALS['post']);
+        $this->setStaticRequest(AbstractPaywall::class, null);
         wp_delete_post($this->post->ID, true);
         $this->setLicenseStatus(null);
         parent::tearDown();
@@ -177,6 +183,21 @@ class ForHumansTest extends TestCase
     public function testTheContentKeepsContentWhenDisabled(): void
     {
         carbon_set_post_meta($this->post->ID, PaywallInterface::PAYWALL_ENABLED, self::UNCHECKED);
+        $this->goToPost();
+
+        $this->assertSame(self::FREE . self::PAID, $this->theContent(self::FREE . self::PAID));
+    }
+
+    /**
+     * Test theContent() keeps the content for a reader who paid for the post.
+     */
+    public function testTheContentKeepsContentWithAccess(): void
+    {
+        $cookie = Access::getValue($this->post->ID, time() + HOUR_IN_SECONDS);
+        $this->setStaticRequest(
+            AbstractPaywall::class,
+            new Request(cookies: [Access::getCookieName($this->post->ID) => $cookie])
+        );
         $this->goToPost();
 
         $this->assertSame(self::FREE . self::PAID, $this->theContent(self::FREE . self::PAID));

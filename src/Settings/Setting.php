@@ -42,6 +42,15 @@ class Setting
     }
 
     /**
+     * Return the hours a reader keeps access to a post after paying for it. 0 means every view is paid for.
+     * @return int
+     */
+    public static function getAccessHours(): int
+    {
+        return max(0, (int)self::getGeneralSetting(General::ACCESS_HOURS, PaywallInterface::DEFAULT_ACCESS_HOURS));
+    }
+
+    /**
      * Return the account setting.
      * @return string
      */

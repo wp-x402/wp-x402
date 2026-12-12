@@ -28,6 +28,7 @@ class General extends AbstractContainerProvider
     use ValidateSetting;
 
     public const string SECTION_ID = Factory::PREFIX . 'general_settings';
+    public const string ACCESS_HOURS = 'access_hours';
     public const string ACCOUNT = 'account';
     public const string NETWORK = 'network';
     public const string PRICE = 'price';
@@ -147,6 +148,25 @@ class General extends AbstractContainerProvider
                 SettingField::ATTRIBUTES => [
                     'min' => '0.001',
                     'step' => '0.001',
+                ],
+                SettingField::SECTION_ID => $settings_section_id,
+            ])
+        );
+
+        $field_manager->addField(
+            new SettingField([
+                SettingField::NAME => self::ACCESS_HOURS,
+                SettingField::LABEL => esc_html__('Access Duration', 'wp-x402'),
+                SettingField::DESC => esc_html__(
+                    'Hours a reader keeps access to a post after paying for it in their browser. 0 charges every view.',
+                    'wp-x402'
+                ),
+                SettingField::DEFAULT => (string)PaywallInterface::DEFAULT_ACCESS_HOURS,
+                SettingField::TYPE => FieldTypes::FIELD_TYPE_NUMBER,
+                SettingField::SIZE => 'small',
+                SettingField::ATTRIBUTES => [
+                    'min' => '0',
+                    'step' => '1',
                 ],
                 SettingField::SECTION_ID => $settings_section_id,
             ])

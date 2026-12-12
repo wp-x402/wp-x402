@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use WpX402\WpX402\Networks\Mainnet;
 use WpX402\WpX402\Networks\Testnet;
+use WpX402\WpX402\Paywall\PaywallInterface;
 use WpX402\WpX402\Settings\General;
 use WpX402\WpX402\Settings\Misc;
 use WpX402\WpX402\Settings\Setting;
@@ -85,5 +86,36 @@ class SettingTest extends TestCase
     {
         $this->setGeneralSettings([General::PRICE => $price]);
         $this->assertSame($expected, Setting::getAmount());
+    }
+
+    /**
+     * Saved access duration, expected hours.
+     * @return array<string, array{mixed, int}>
+     */
+    public static function accessHoursProvider(): array
+    {
+        return [
+            'hours' => ['2', 2],
+            'none' => ['0', 0],
+            'negative' => ['-5', 0],
+        ];
+    }
+
+    /**
+     * Test getAccessHours() defaults to a day.
+     */
+    public function testGetAccessHoursDefault(): void
+    {
+        $this->assertSame(PaywallInterface::DEFAULT_ACCESS_HOURS, Setting::getAccessHours());
+    }
+
+    /**
+     * Test getAccessHours() returns the saved hours, never below 0.
+     */
+    #[DataProvider('accessHoursProvider')]
+    public function testGetAccessHours(mixed $hours, int $expected): void
+    {
+        $this->setGeneralSettings([General::ACCESS_HOURS => $hours]);
+        $this->assertSame($expected, Setting::getAccessHours());
     }
 }

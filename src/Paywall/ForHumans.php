@@ -9,6 +9,8 @@ use WpX402\WpX402\Settings\Setting;
 use function __;
 use function apply_filters;
 use function base64_encode;
+use function define;
+use function defined;
 use function esc_attr;
 use function esc_html;
 use function esc_html__;
@@ -20,6 +22,7 @@ use function in_the_loop;
 use function is_main_query;
 use function is_singular;
 use function json_encode;
+use function nocache_headers;
 use function sprintf;
 use function str_ends_with;
 use function str_replace;
@@ -52,7 +55,24 @@ class ForHumans extends AbstractPaywall
      */
     public function addHooks(): void
     {
+        $this->addAction('template_redirect', [$this, 'templateRedirect']);
         $this->addFilter('the_content', [$this, 'theContent']);
+    }
+
+    /**
+     * Keep page caches from storing a post shown to a reader who paid for it, and serving it to others.
+     */
+    protected function templateRedirect(): void
+    {
+        $post = get_post();
+        if (!is_singular() || !$post instanceof WP_Post || !Access::has($post->ID, $this->getRequest())) {
+            return;
+        }
+
+        if (!defined('DONOTCACHEPAGE')) {
+            define('DONOTCACHEPAGE', true);
+        }
+        nocache_headers();
     }
 
     /**

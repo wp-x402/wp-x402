@@ -11,6 +11,7 @@ use WP_Post;
 use WP_REST_Response;
 use WpX402\WpX402\Api\Api;
 use WpX402\WpX402\Paywall\AbstractPaywall;
+use WpX402\WpX402\Paywall\Access;
 use WpX402\WpX402\Paywall\ForRestAndFeeds;
 use WpX402\WpX402\Paywall\Paywall;
 use WpX402\WpX402\Paywall\PaywallInterface;
@@ -35,6 +36,7 @@ use const ABSPATH;
  */
 #[CoversClass(ForRestAndFeeds::class)]
 #[UsesClass(AbstractPaywall::class)]
+#[UsesClass(Access::class)]
 #[UsesClass(Api::class)]
 #[UsesClass(Paywall::class)]
 #[UsesClass(ServiceProvider::class)]

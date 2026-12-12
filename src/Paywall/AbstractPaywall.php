@@ -44,13 +44,18 @@ abstract class AbstractPaywall extends AbstractContainerProvider implements
 
     /**
      * Is the paywall in force for the post, for the current user? It is when the post is paywalled, the wallet
-     * and license are valid, and the user can't edit the post (authors and editors always see their posts).
+     * and license are valid, the user can't edit the post (authors and editors always see their posts), and the
+     * request doesn't carry paid access to it.
      * @param WP_Post $post
      * @return bool
      */
     protected function isPaywallActive(WP_Post $post): bool
     {
-        if (current_user_can('edit_post', $post->ID) || !Paywall::isPaywalled($post->ID)) {
+        if (
+            current_user_can('edit_post', $post->ID) ||
+            !Paywall::isPaywalled($post->ID) ||
+            Access::has($post->ID, $this->getRequest())
+        ) {
             return false;
         }
 
