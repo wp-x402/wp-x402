@@ -9,9 +9,7 @@
  * Tested up to: 6.9.0
  * Requires PHP: 8.4
  * Plugin URI: https://github.com/wp-x402/wp-x402
- * GitHub Plugin URI: https://github.com/wp-x402/wp-x402
- * Primary Branch: main
- * Release Asset: true
+ * Update URI: https://wp-x402.com/
  */
 
 namespace WpX402\WpX402;
@@ -23,7 +21,6 @@ use Dwnload\WpSettingsApi\WpSettingsApi;
 use Exception;
 use ReflectionClass;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
-use TheFrosty\WpUtilities\WpAdmin\DisablePluginUpdateCheck;
 use TheFrosty\WpUtilities\WpAdmin\RestrictManagePosts;
 use WpX402\WpX402\Settings\Factory;
 use function defined;
@@ -39,10 +36,12 @@ const VERSION = '0.1.0';
 $plugin = PluginFactory::create(PLUGIN_SLUG, __FILE__);
 $plugin->addServiceProvider(new ServiceProvider());
 $container = $plugin->getContainer();
+$license_data = ServiceProvider::getLicenseData();
 
 $plugin
-    ->add(new DisablePluginUpdateCheck())
-    ->add(new Edd\LicenseManager($plugin, ServiceProvider::getLicenseData()))
+    ->add(new Edd\LicenseManager($plugin, $license_data))
+    // Updates come from the wp-x402.com EDD store (the "Update URI" header keeps WordPress.org out of it).
+    ->add(new Edd\PluginUpdater(ServiceProvider::getLicenseApiUrl(), __FILE__, $license_data))
     ->add(new Paywall\Meta\Category($container))
     ->add(new Paywall\Meta\Post($container))
     ->add(new Paywall\ForBots($container))

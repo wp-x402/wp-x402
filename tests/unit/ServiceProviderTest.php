@@ -15,6 +15,8 @@ use TheFrosty\WpUtilities\Plugin\ContainerWriter;
 use TheFrosty\WpUtilities\Plugin\DefaultServiceProvider;
 use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\Factory;
+use function add_filter;
+use function remove_all_filters;
 use const WpX402\WpX402\VERSION;
 
 /**
@@ -51,7 +53,7 @@ class ServiceProviderTest extends TestCase
 
         $license = $container->get(ServiceProvider::LICENSE_DATA);
         $this->assertIsArray($license);
-        $this->assertSame('https://wp-x402.com/', $license['api_url']);
+        $this->assertSame(ServiceProvider::LICENSE_API_URL, $license['api_url']);
         $this->assertSame(14, $license['item_id']);
         $this->assertSame(VERSION, $license['version']);
     }
@@ -66,5 +68,22 @@ class ServiceProviderTest extends TestCase
         $this->assertInstanceOf(Container::class, $container);
         $this->assertTrue($container->has(ServiceProvider::LICENSE_DATA));
         $this->assertTrue($container->has(ServiceProvider::WALLET_ADDRESS_VALIDATOR));
+    }
+
+    /**
+     * Test getLicenseApiUrl() defaults to the store, and can be filtered.
+     */
+    public function testGetLicenseApiUrl(): void
+    {
+        $this->assertSame(ServiceProvider::LICENSE_API_URL, ServiceProvider::getLicenseApiUrl());
+
+        add_filter('wp_x402_license_api_url', static fn(): string => 'https://store.example.test/');
+        $this->assertSame('https://store.example.test/', ServiceProvider::getLicenseApiUrl());
+        remove_all_filters('wp_x402_license_api_url');
+
+        // Anything that isn't a non-empty string falls back to the store.
+        add_filter('wp_x402_license_api_url', '__return_empty_string');
+        $this->assertSame(ServiceProvider::LICENSE_API_URL, ServiceProvider::getLicenseApiUrl());
+        remove_all_filters('wp_x402_license_api_url');
     }
 }
