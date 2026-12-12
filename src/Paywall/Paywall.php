@@ -8,6 +8,7 @@ use WpX402\WpX402\Paywall\Meta\Category;
 use function carbon_get_post_meta;
 use function carbon_get_term_meta;
 use function filter_var;
+use function get_post_type;
 use function get_the_category;
 use const FILTER_VALIDATE_BOOL;
 
@@ -44,14 +45,15 @@ class Paywall
     }
 
     /**
-     * Should the given post be paywalled? The post's "Enable Paywall" box must be checked (it is by default),
-     * and none of its categories may have "Remove Paywall from Category" checked.
+     * Should the given post be paywalled? It must be a post (only posts have the paywall settings), its
+     * "Enable Paywall" box must be checked (it is by default), and none of its categories may have
+     * "Remove Paywall from Category" checked.
      * @param int|false $post_id
      * @return bool
      */
     public static function isPaywalled(int|false $post_id): bool
     {
-        if ($post_id === false) {
+        if ($post_id === false || get_post_type($post_id) !== PaywallInterface::POST_TYPE) {
             return false;
         }
 
