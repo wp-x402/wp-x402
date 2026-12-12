@@ -52,12 +52,14 @@ $plugin
     ->add(new Paywall\Meta\Post($container))
     ->add(new Paywall\ForBots($container))
     ->add(new Paywall\ForHumans($container))
-    ->addOnHook(Middleware\Middleware::class, 'rest_api_init');
-
-// Updates come from this repo's GitHub releases (the release zip asset), checked in the admin and on cron.
-if (is_admin() || wp_doing_cron()) {
-    $plugin->add(new GitHubUpdateChecker(GITHUB_REPOSITORY));
-}
+    ->addOnHook(Middleware\Middleware::class, 'rest_api_init')
+    // Updates come from this repo's GitHub releases (the release zip asset), checked in the admin and on cron.
+    ->addOnCondition(
+        GitHubUpdateChecker::class,
+        static fn(): bool => is_admin() || wp_doing_cron(),
+        tag: 'plugins_loaded',
+        args: [GITHUB_REPOSITORY]
+    );
 
 if (is_admin()) {
     $plugin
