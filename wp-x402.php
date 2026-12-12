@@ -37,9 +37,9 @@ if (is_readable(__DIR__ . '/vendor/autoload.php')) {
     include_once __DIR__ . '/vendor/autoload.php';
 }
 
+const GITHUB_REPOSITORY = 'wp-x402/wp-x402';
 const PLUGIN_SLUG = 'wp-x402';
 const VERSION = '0.1.0';
-const GITHUB_REPOSITORY = 'wp-x402/wp-x402';
 
 $plugin = PluginFactory::create(PLUGIN_SLUG, __FILE__);
 $plugin->addServiceProvider(new ServiceProvider());
