@@ -2,11 +2,11 @@
 
 ## Run it
 
-The quickest way is [wp-x402/local](https://github.com/wp-x402/local). It runs a test WordPress site with this checkout mounted as the plugin, next to the API and the store, and sets up a wallet, a license and a sample post.
+1. Run `composer install`.
+2. Mount or symlink this checkout into a WordPress site's `wp-content/plugins/wp-x402`, and activate it.
+3. In **Settings → x402 Settings**, choose **Testnet**, add a Base Sepolia wallet and a license key.
 
-1. Run `composer install` in this repo.
-2. Check it out next to wp-x402/local.
-3. Follow that repo's README.
+To point the plugin at a local copy of the API or the store, use the filters below.
 
 ## Tests and checks
 
@@ -37,4 +37,4 @@ CI (`.github/workflows/main.yml`) runs all three on PHP 8.4 and the latest WordP
 | `wp_x402_api_url` | The API's URL (default `https://api.wp-x402.com`) |
 | `wp_x402_license_api_url` | The store's license API (default `https://wp-x402.com/api/x402`) |
 
-wp-x402/local's mu-plugin uses both to point the test site at the local stack.
+An mu-plugin can set them for a local or staging setup, for example `add_filter('wp_x402_api_url', fn(): string => 'http://localhost:8888');`.

@@ -15,4 +15,4 @@ Sites update the plugin from this repo's **GitHub releases**, not from WordPress
 ## Version numbers
 
 - Use [semantic versioning](https://semver.org/).
-- Releases before `1.0.0` are for testnet. `1.0.0` is the first release meant for mainnet; see the [launch runbook](https://github.com/wp-x402/local/blob/main/docs/launch.md).
+- Releases before `1.0.0` are for testnet. `1.0.0` is the first release meant for mainnet.
