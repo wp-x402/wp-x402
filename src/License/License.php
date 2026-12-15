@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\License;
 
+use DateMalformedStringException;
 use DateTimeImmutable;
-use Exception;
 use function delete_option;
 use function get_option;
 use function is_array;
@@ -61,7 +61,7 @@ class License
 
         try {
             return new DateTimeImmutable($expires);
-        } catch (Exception) {
+        } catch (DateMalformedStringException) {
             return null;
         }
     }
