@@ -27,7 +27,6 @@
   "require": {
     "php": "^8.4",
     "ext-intl": "*",
-    "dwnload/edd-software-license-manager": "^3.0.2",
     "dwnload/wp-settings-api": "^4.2",
     "frontpack/composer-assets-plugin": "^1.0",
     "htmlburger/carbon-fields": "^3.6",

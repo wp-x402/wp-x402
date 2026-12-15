@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace WpX402\WpX402\Tests;
 
 use DI\Container;
-use Dwnload\EddSoftwareLicenseManager\Edd\License;
 use PHPUnit\Framework\TestCase as PhpUnitTestCase;
 use ReflectionMethod;
 use ReflectionProperty;
 use Symfony\Component\HttpFoundation\Request;
 use TheFrosty\WpUtilities\Plugin\Plugin;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
+use WpX402\WpX402\License\Answer;
+use WpX402\WpX402\License\License;
+use WpX402\WpX402\License\Status;
 use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\General;
 use WpX402\WpX402\Settings\Misc;
@@ -29,6 +31,8 @@ use const WpX402\WpX402\PLUGIN_SLUG;
  */
 class TestCase extends PhpUnitTestCase
 {
+
+    protected const string LICENSE_KEY = '0123456789abcdef0123456789abcdef';
 
     protected Plugin $plugin;
 
@@ -90,13 +94,17 @@ class TestCase extends PhpUnitTestCase
     }
 
     /**
-     * Set the plugin's license status in License's static cache. Null clears the cache.
-     * @param string|null $status
+     * Save a license with the given status, as if the store had answered with it. Null forgets the license.
+     * @param Status|null $status
      */
-    protected function setLicenseStatus(?string $status): void
+    protected function setLicenseStatus(?Status $status): void
     {
-        $data = $status === null ? [] : [PLUGIN_SLUG => ['status' => $status]];
-        (new ReflectionProperty(License::class, 'data'))->setValue(null, $data);
+        if ($status === null) {
+            License::clear();
+            return;
+        }
+
+        License::save(self::LICENSE_KEY, new Answer($status));
     }
 
     /**

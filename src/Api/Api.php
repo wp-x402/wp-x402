@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Api;
 
-use Dwnload\EddSoftwareLicenseManager\Edd\License;
 use Multicoin\AddressValidator\WalletAddressValidator;
 use TheFrosty\WpUtilities\Api\WpRemote;
 use WP_Error;
+use WpX402\WpX402\License\License;
 use function apply_filters;
 use function array_merge;
 use function esc_url;
@@ -15,7 +15,6 @@ use function home_url;
 use function json_encode;
 use function sprintf;
 use const JSON_THROW_ON_ERROR;
-use const WpX402\WpX402\PLUGIN_SLUG;
 use const WpX402\WpX402\VERSION;
 
 /**
@@ -78,7 +77,7 @@ class Api
     {
         // The API only serves licensed sites.
         $data += [
-            self::LICENSE => (string)License::getLicenseKey(PLUGIN_SLUG),
+            self::LICENSE => License::getKey(),
             self::SITE_URL => home_url(),
         ];
         $defaults = [

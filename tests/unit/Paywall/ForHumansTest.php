@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Tests\Paywall;
 
-use Dwnload\EddSoftwareLicenseManager\Edd\Models\LicenseStatus;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use Symfony\Component\HttpFoundation\Request;
 use WP_Post;
 use WP_Query;
 use WpX402\WpX402\Api\Api;
+use WpX402\WpX402\License\Answer;
+use WpX402\WpX402\License\License;
+use WpX402\WpX402\License\Status;
 use WpX402\WpX402\Models\PaymentRequired;
 use WpX402\WpX402\Models\PaymentRequired\Accepts;
 use WpX402\WpX402\Models\PaymentRequired\UrlResource;
@@ -50,6 +52,8 @@ use const JSON_THROW_ON_ERROR;
  */
 #[CoversClass(ForHumans::class)]
 #[UsesClass(AbstractPaywall::class)]
+#[UsesClass(Answer::class)]
+#[UsesClass(License::class)]
 #[UsesClass(Access::class)]
 #[UsesClass(Api::class)]
 #[UsesClass(Entitlement::class)]
@@ -86,7 +90,7 @@ class ForHumansTest extends TestCase
             General::ACCOUNT => 'base',
             sprintf(General::WALLET, 'base') => self::EVM_WALLET,
         ]);
-        $this->setLicenseStatus(LicenseStatus::LICENSE_VALID);
+        $this->setLicenseStatus(Status::Valid);
         $this->paywall = new ForHumans($this->getContainer());
         $this->post = get_post(wp_insert_post([
             'post_title' => __CLASS__,
