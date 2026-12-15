@@ -1,0 +1,17 @@
+{
+  "name": "wp-x402",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A payments middleware for WordPress.",
+  "author": "Austin Passy",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "eslint": "./vendor/thefrosty/wp-utilities-dev/bin/eslint.sh",
+    "eslint:full": "eslint ."
+  },
+  "devDependencies": {
+    "eslint": "^10.1.0",
+    "neostandard": "^0.14.2"
+  }
+}
