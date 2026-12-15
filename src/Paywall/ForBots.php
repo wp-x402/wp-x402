@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Paywall;
 
-use Dwnload\EddSoftwareLicenseManager\Edd\License;
 use JsonException;
 use ReflectionClass;
 use WP_Error;
 use WP_Http;
 use WpX402\WpX402\Api\Api;
 use WpX402\WpX402\Api\Bots;
+use WpX402\WpX402\License\License;
 use WpX402\WpX402\Models\PaymentRequired;
 use WpX402\WpX402\Models\PaymentRequired\Accepts;
 use WpX402\WpX402\Models\PaymentRequired\UrlResource;
@@ -43,7 +43,6 @@ use function wp_remote_retrieve_response_code;
 use function WpX402\WpX402\setHeader;
 use function WpX402\WpX402\telemetry;
 use const JSON_THROW_ON_ERROR;
-use const WpX402\WpX402\PLUGIN_SLUG;
 
 /**
  * Class ForBots
@@ -129,7 +128,7 @@ class ForBots extends AbstractPaywall
         }
 
         // 3. Validate the license.
-        if (!License::isActiveValid(PLUGIN_SLUG) || License::isExpired(PLUGIN_SLUG)) {
+        if (!License::isValid()) {
             // @TODO: Add logging or temp transient storage for admin notice.
             setHeader(__('Error: Invalid or Expired License', 'wp-x402'));
             return;

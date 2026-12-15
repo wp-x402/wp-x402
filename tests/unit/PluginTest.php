@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Tests;
 
-use Dwnload\EddSoftwareLicenseManager\Edd\LicenseManager;
-use Dwnload\EddSoftwareLicenseManager\Edd\PluginUpdater;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use TheFrosty\WpUtilities\WpAdmin\DisablePluginUpdateCheck;
+use WpX402\WpX402\License\Cron;
 use function get_file_data;
 use function sprintf;
 use const WpX402\WpX402\GITHUB_REPOSITORY;
@@ -21,17 +20,16 @@ class PluginTest extends TestCase
 {
 
     /**
-     * Test the license manager is registered, and updates don't come from the EDD store.
+     * Test the daily license check and the update check are registered.
      */
     public function testProvidersRegistered(): void
     {
         $init = $this->plugin->getInit();
-        $this->assertInstanceOf(LicenseManager::class, $init->getWpHookObject(LicenseManager::class));
+        $this->assertInstanceOf(Cron::class, $init->getWpHookObject(Cron::class));
         $this->assertInstanceOf(
             DisablePluginUpdateCheck::class,
             $init->getWpHookObject(DisablePluginUpdateCheck::class)
         );
-        $this->assertNull($init->getWpHookObject(PluginUpdater::class));
     }
 
     /**

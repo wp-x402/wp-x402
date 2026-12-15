@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Tests\Paywall;
 
-use Dwnload\EddSoftwareLicenseManager\Edd\Models\LicenseStatus;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use WP_Post;
 use WP_REST_Response;
 use WpX402\WpX402\Api\Api;
+use WpX402\WpX402\License\Answer;
+use WpX402\WpX402\License\License;
+use WpX402\WpX402\License\Status;
 use WpX402\WpX402\Paywall\AbstractPaywall;
 use WpX402\WpX402\Paywall\Access;
 use WpX402\WpX402\Paywall\ForRestAndFeeds;
@@ -36,6 +38,8 @@ use const ABSPATH;
  */
 #[CoversClass(ForRestAndFeeds::class)]
 #[UsesClass(AbstractPaywall::class)]
+#[UsesClass(Answer::class)]
+#[UsesClass(License::class)]
 #[UsesClass(Access::class)]
 #[UsesClass(Api::class)]
 #[UsesClass(Paywall::class)]
@@ -63,7 +67,7 @@ class ForRestAndFeedsTest extends TestCase
             General::ACCOUNT => 'base',
             sprintf(General::WALLET, 'base') => self::EVM_WALLET,
         ]);
-        $this->setLicenseStatus(LicenseStatus::LICENSE_VALID);
+        $this->setLicenseStatus(Status::Valid);
         $this->paywall = new ForRestAndFeeds($this->getContainer());
         $this->post = get_post(wp_insert_post([
             'post_title' => __CLASS__,
@@ -113,7 +117,7 @@ class ForRestAndFeedsTest extends TestCase
      */
     public function testRestPreparePostKeepsContentWithoutLicense(): void
     {
-        $this->setLicenseStatus(LicenseStatus::LICENSE_INACTIVE);
+        $this->setLicenseStatus(Status::SiteInactive);
         $this->assertSame(self::CONTENT, $this->restPreparePost()->get_data()['content']['rendered']);
     }
 

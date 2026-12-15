@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Paywall;
 
-use Dwnload\EddSoftwareLicenseManager\Edd\License;
 use Multicoin\AddressValidator\WalletAddressValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,6 +14,7 @@ use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestTrait;
 use WP_Http;
 use WP_Post;
 use WpX402\WpX402\Api\Api;
+use WpX402\WpX402\License\License;
 use WpX402\WpX402\Models\PaymentRequired;
 use WpX402\WpX402\Models\PaymentRequired\Accepts;
 use WpX402\WpX402\Models\PaymentRequired\UrlResource;
@@ -29,7 +29,6 @@ use function current_user_can;
 use function defined;
 use function esc_html__;
 use function sprintf;
-use const WpX402\WpX402\PLUGIN_SLUG;
 
 /**
  * Class AbstractPaywall
@@ -81,7 +80,7 @@ abstract class AbstractPaywall extends AbstractContainerProvider implements
             return false;
         }
 
-        return License::isActiveValid(PLUGIN_SLUG) && !License::isExpired(PLUGIN_SLUG);
+        return License::isValid();
     }
 
     /**

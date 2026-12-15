@@ -15,7 +15,6 @@ use TheFrosty\WpUtilities\Plugin\ContainerWriter;
 use TheFrosty\WpUtilities\Plugin\DefaultServiceProvider;
 use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\Factory;
-use const WpX402\WpX402\VERSION;
 
 /**
  * Class ServiceProviderTest
@@ -48,12 +47,6 @@ class ServiceProviderTest extends TestCase
             $container->get(ServiceProvider::WALLET_ADDRESS_VALIDATOR)
         );
         $this->assertInstanceOf(WpSettingsApi::class, $container->get(ServiceProvider::WP_SETTINGS_API));
-
-        $license = $container->get(ServiceProvider::LICENSE_DATA);
-        $this->assertIsArray($license);
-        $this->assertSame('https://wp-x402.com/', $license['api_url']);
-        $this->assertSame(14, $license['item_id']);
-        $this->assertSame(VERSION, $license['version']);
     }
 
     /**
@@ -64,7 +57,6 @@ class ServiceProviderTest extends TestCase
         $container = $this->plugin->getContainer();
         // PluginFactory builds a PHP-DI container when PHP-DI is installed.
         $this->assertInstanceOf(Container::class, $container);
-        $this->assertTrue($container->has(ServiceProvider::LICENSE_DATA));
         $this->assertTrue($container->has(ServiceProvider::WALLET_ADDRESS_VALIDATOR));
     }
 }

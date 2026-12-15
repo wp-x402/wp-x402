@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402;
 
-use Dwnload\EddSoftwareLicenseManager\Edd\License;
 use Dwnload\WpSettingsApi\WpSettingsApi;
 use Multicoin\AddressValidator\CurrencyFactory;
 use Multicoin\AddressValidator\WalletAddressValidator;
@@ -13,8 +12,6 @@ use Symfony\Component\HttpFoundation\Request;
 use TheFrosty\WpUtilities\Plugin\DefaultServiceProvider;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
 use WpX402\WpX402\Settings\Factory;
-use function apply_filters;
-use function is_array;
 
 /**
  * Class ServiceProvider
@@ -25,31 +22,8 @@ class ServiceProvider extends DefaultServiceProvider
 {
 
     public const string HTTP_FOUNDATION_REQUEST = 'http.request';
-    public const string LICENSE_DATA = 'license_data';
     public const string WALLET_ADDRESS_VALIDATOR = 'address_validator';
     public const string WP_SETTINGS_API = 'wp_settings_api';
-
-    /**
-     * Build the EDD License Manager's config data array.
-     * @return array<string, mixed>
-     */
-    public static function getLicenseData(): array
-    {
-        /** @var array<string, mixed>|null $data */
-        static $data;
-        if (is_array($data)) {
-            return $data;
-        }
-        $data = [
-            'api_url' => apply_filters('wp_x402_license_api_url', 'https://wp-x402.com/'),
-            'license' => License::getLicenseKey(PLUGIN_SLUG),
-            'item_name' => 'x402', // Name of this plugin (matching your EDD Download title).
-            'author' => 'wp-x402',
-            'item_id' => 14,
-            'version' => VERSION,
-        ];
-        return $data;
-    }
 
     /**
      * Container definitions.
@@ -64,7 +38,6 @@ class ServiceProvider extends DefaultServiceProvider
 
                 return $request instanceof Request ? $request : Request::createFromGlobals();
             },
-            self::LICENSE_DATA => static fn(): array => self::getLicenseData(),
             self::WALLET_ADDRESS_VALIDATOR => static fn(): WalletAddressValidator => new WalletAddressValidator(
                 CurrencyFactory::createRegistry()
             ),

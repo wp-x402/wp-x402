@@ -19,10 +19,7 @@ namespace WpX402\WpX402;
 
 defined('ABSPATH') || exit;
 
-use Dwnload\EddSoftwareLicenseManager\Edd;
 use Dwnload\WpSettingsApi\WpSettingsApi;
-use Exception;
-use ReflectionClass;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
 use TheFrosty\WpUtilities\WpAdmin\DisablePluginUpdateCheck;
 use TheFrosty\WpUtilities\WpAdmin\GitHubUpdateChecker;
@@ -47,7 +44,7 @@ $container = $plugin->getContainer();
 
 $plugin
     ->add(new DisablePluginUpdateCheck())
-    ->add(new Edd\LicenseManager($plugin, ServiceProvider::getLicenseData()))
+    ->add(new License\Cron())
     ->add(new Paywall\Meta\Category($container))
     ->add(new Paywall\Meta\Post($container))
     ->add(new Paywall\ForBots($container))
@@ -67,6 +64,7 @@ if (is_admin()) {
         ->add(new Settings\Agents($container))
         ->add(new Settings\Factory($container))
         ->add(new Settings\General($container))
+        ->add(new Settings\License($container))
         ->add(new Settings\Misc($container))
         ->addOnHook(RestrictManagePosts::class, 'load-edit.php');
 }
@@ -77,14 +75,4 @@ add_action('init', static function () use ($plugin): void {
 
 $plugin->initialize();
 
-register_activation_hook(__FILE__, static function () use ($plugin): void {
-    $manager = $plugin->getInit()->getWpHookObject(Edd\LicenseManager::class);
-    if (!$manager instanceof Edd\LicenseManager) {
-        return;
-    }
-    try {
-        (new ReflectionClass($manager))->getMethod('scheduleEvents')->invoke($manager);
-    } catch (Exception) {
-        // Nothing to do.
-    }
-});
+register_deactivation_hook(__FILE__, [License\Cron::class, 'unschedule']);

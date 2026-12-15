@@ -13,7 +13,7 @@ Key features include:
 - Bot detection and handling for automated requests
 - Payment verification using blockchain-based payment systems
 - Integration with WordPress post and category paywall settings
-- License validation for plugin functionality
+- License validation against the wp-x402.com store's `/api/x402` license API
 - Telemetry for tracking payment attempts and success/failure rates
 
 ## Architecture and Structure
@@ -94,7 +94,6 @@ The plugin integrates with WordPress through:
 
 ### External Dependencies
 
-- `dwnload/edd-software-license-manager` - License management
 - `htmlburger/carbon-fields` - WordPress meta box framework
 - `symfony/http-foundation` - HTTP request/response handling
 - `thefrosty/wp-utilities` - Common WordPress utilities
