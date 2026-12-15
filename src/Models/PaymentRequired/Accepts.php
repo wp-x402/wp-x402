@@ -24,6 +24,18 @@ class Accepts extends BaseModel
 
     protected Payment|string|null $scheme = 'exact';
 
+    protected string $network;
+
+    protected int|string $amount;
+
+    protected string $asset;
+
+    protected string $payTo;
+
+    protected ?int $maxTimeoutSeconds = null;
+
+    protected ?array $extra = null;
+
     public function getScheme(): string
     {
         return $this->scheme instanceof Payment ? $this->scheme->value : ($this->scheme ?? 'exact');
@@ -33,8 +45,6 @@ class Accepts extends BaseModel
     {
         $this->scheme = $scheme instanceof Payment ? $scheme : Payment::tryFrom($scheme)->value;
     }
-
-    protected string $network;
 
     public function getNetwork(): string
     {
@@ -46,8 +56,6 @@ class Accepts extends BaseModel
         $this->network = $network;
     }
 
-    protected int|string $amount;
-
     public function getAmount(): int|string
     {
         return $this->amount;
@@ -57,8 +65,6 @@ class Accepts extends BaseModel
     {
         $this->amount = $amount;
     }
-
-    protected string $asset;
 
     public function getAsset(): string
     {
@@ -70,8 +76,6 @@ class Accepts extends BaseModel
         $this->asset = $asset;
     }
 
-    protected string $payTo;
-
     public function getPayTo(): string
     {
         return $this->payTo;
@@ -82,8 +86,6 @@ class Accepts extends BaseModel
         $this->payTo = $payTo;
     }
 
-    protected ?int $maxTimeoutSeconds = null;
-
     public function getMaxTimeoutSeconds(): ?int
     {
         return $this->maxTimeoutSeconds;
@@ -93,8 +95,6 @@ class Accepts extends BaseModel
     {
         $this->maxTimeoutSeconds = $maxTimeoutSeconds;
     }
-
-    protected ?array $extra = null;
 
     public function getExtra(): ?array
     {

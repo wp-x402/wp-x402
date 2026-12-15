@@ -18,8 +18,8 @@ enum Entitlement: string
     public static function choices(): array
     {
         return array_combine(
-            array_map(static fn(Entitlement $entitlement) => $entitlement->value, self::cases()),
-            array_map(static fn(Entitlement $entitlement) => $entitlement->label(), self::cases())
+            array_map(static fn(self $entitlement) => $entitlement->value, self::cases()),
+            array_map(static fn(self $entitlement) => $entitlement->label(), self::cases())
         );
     }
 

@@ -15,6 +15,8 @@ class Payload extends BaseModel
 
     protected string $signature;
 
+    protected Authorization $authorization;
+
     public function getSignature(): string
     {
         return $this->signature;
@@ -24,8 +26,6 @@ class Payload extends BaseModel
     {
         $this->signature = $signature;
     }
-
-    protected Authorization $authorization;
 
     public function getAuthorization(): Authorization
     {

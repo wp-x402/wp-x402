@@ -61,6 +61,44 @@ class ForBots extends AbstractPaywall
     }
 
     /**
+     * Did the facilitator say the payment is valid? Only a 200 with `isValid: true` counts.
+     * @param array<mixed> $response A `wp_remote_*()` response.
+     * @return bool
+     */
+    protected static function isPaymentValid(array $response): bool
+    {
+        return wp_remote_retrieve_response_code($response) === WP_Http::OK &&
+            (self::getJsonBody($response)['isValid'] ?? false) === true;
+    }
+
+    /**
+     * Did the facilitator settle the payment? Only a 200 with `success: true` counts.
+     * @param array<mixed> $response A `wp_remote_*()` response.
+     * @return bool
+     */
+    protected static function isSettled(array $response): bool
+    {
+        return wp_remote_retrieve_response_code($response) === WP_Http::OK &&
+            (self::getJsonBody($response)['success'] ?? false) === true;
+    }
+
+    /**
+     * Decode a `wp_remote_*()` response's JSON body.
+     * @param array<mixed> $response
+     * @return array<mixed> The decoded object, or an empty array when the body isn't a JSON object.
+     */
+    protected static function getJsonBody(array $response): array
+    {
+        try {
+            $body = json_decode(wp_remote_retrieve_body($response), true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return [];
+        }
+
+        return is_array($body) ? $body : [];
+    }
+
+    /**
      * Redirect based on current template conditions.
      * @throws \JsonException
      * @throws \TheFrosty\WpUtilities\Exceptions\TerminationException
@@ -235,44 +273,6 @@ class ForBots extends AbstractPaywall
         }
 
         return false;
-    }
-
-    /**
-     * Did the facilitator say the payment is valid? Only a 200 with `isValid: true` counts.
-     * @param array<mixed> $response A `wp_remote_*()` response.
-     * @return bool
-     */
-    protected static function isPaymentValid(array $response): bool
-    {
-        return wp_remote_retrieve_response_code($response) === WP_Http::OK &&
-            (self::getJsonBody($response)['isValid'] ?? false) === true;
-    }
-
-    /**
-     * Did the facilitator settle the payment? Only a 200 with `success: true` counts.
-     * @param array<mixed> $response A `wp_remote_*()` response.
-     * @return bool
-     */
-    protected static function isSettled(array $response): bool
-    {
-        return wp_remote_retrieve_response_code($response) === WP_Http::OK &&
-            (self::getJsonBody($response)['success'] ?? false) === true;
-    }
-
-    /**
-     * Decode a `wp_remote_*()` response's JSON body.
-     * @param array<mixed> $response
-     * @return array<mixed> The decoded object, or an empty array when the body isn't a JSON object.
-     */
-    protected static function getJsonBody(array $response): array
-    {
-        try {
-            $body = json_decode(wp_remote_retrieve_body($response), true, flags: JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            return [];
-        }
-
-        return is_array($body) ? $body : [];
     }
 
     /**

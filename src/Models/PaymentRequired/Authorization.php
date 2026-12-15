@@ -15,6 +15,16 @@ class Authorization extends BaseModel
 
     protected string $from;
 
+    protected string $to;
+
+    protected string $value;
+
+    protected string $validAfter;
+
+    protected string $validBefore;
+
+    protected string $nonce;
+
     public function getFrom(): string
     {
         return $this->from;
@@ -24,8 +34,6 @@ class Authorization extends BaseModel
     {
         $this->from = $from;
     }
-
-    protected string $to;
 
     public function getTo(): string
     {
@@ -37,8 +45,6 @@ class Authorization extends BaseModel
         $this->to = $to;
     }
 
-    protected string $value;
-
     public function getValue(): string
     {
         return $this->value;
@@ -48,8 +54,6 @@ class Authorization extends BaseModel
     {
         $this->value = $value;
     }
-
-    protected string $validAfter;
 
     public function getValidAfter(): string
     {
@@ -61,8 +65,6 @@ class Authorization extends BaseModel
         $this->validAfter = $validAfter;
     }
 
-    protected string $validBefore;
-
     public function getValidBefore(): string
     {
         return $this->validBefore;
@@ -72,8 +74,6 @@ class Authorization extends BaseModel
     {
         $this->validBefore = $validBefore;
     }
-
-    protected string $nonce;
 
     public function getNonce(): string
     {
