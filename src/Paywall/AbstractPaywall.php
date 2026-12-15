@@ -43,6 +43,23 @@ abstract class AbstractPaywall extends AbstractContainerProvider implements
     use HttpFoundationRequestTrait, WpRemote;
 
     /**
+     * Return the scheme specific `extra` field for a CAIP-2 network.
+     * EVM `exact` payments sign an EIP-3009 authorization, so clients need the token's EIP-712 domain
+     * name and version. USDC's domain name is "USD Coin" on Base and "USDC" on Base Sepolia.
+     * Solana needs the facilitator's fee payer instead, which isn't known here yet, so it gets none.
+     * @param string $network
+     * @return array<string, string>|null
+     */
+    protected static function getExtra(string $network): ?array
+    {
+        return match ($network) {
+            Mainnet::BASE->value => ['name' => 'USD Coin', 'version' => '2'],
+            Testnet::BASE->value => ['name' => 'USDC', 'version' => '2'],
+            default => null,
+        };
+    }
+
+    /**
      * Is the paywall in force for the post, for the current user? It is when the post is paywalled, the wallet
      * and license are valid, the user can't edit the post (authors and editors always see their posts), and the
      * request doesn't carry paid access to it.
@@ -128,23 +145,6 @@ abstract class AbstractPaywall extends AbstractContainerProvider implements
                 ],
             ],
         ]);
-    }
-
-    /**
-     * Return the scheme specific `extra` field for a CAIP-2 network.
-     * EVM `exact` payments sign an EIP-3009 authorization, so clients need the token's EIP-712 domain
-     * name and version. USDC's domain name is "USD Coin" on Base and "USDC" on Base Sepolia.
-     * Solana needs the facilitator's fee payer instead, which isn't known here yet, so it gets none.
-     * @param string $network
-     * @return array<string, string>|null
-     */
-    protected static function getExtra(string $network): ?array
-    {
-        return match ($network) {
-            Mainnet::BASE->value => ['name' => 'USD Coin', 'version' => '2'],
-            Testnet::BASE->value => ['name' => 'USDC', 'version' => '2'],
-            default => null,
-        };
     }
 
     /**

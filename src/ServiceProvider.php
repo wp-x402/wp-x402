@@ -30,6 +30,28 @@ class ServiceProvider extends DefaultServiceProvider
     public const string WP_SETTINGS_API = 'wp_settings_api';
 
     /**
+     * Build the EDD License Manager's config data array.
+     * @return array<string, mixed>
+     */
+    public static function getLicenseData(): array
+    {
+        /** @var array<string, mixed>|null $data */
+        static $data;
+        if (is_array($data)) {
+            return $data;
+        }
+        $data = [
+            'api_url' => apply_filters('wp_x402_license_api_url', 'https://wp-x402.com/'),
+            'license' => License::getLicenseKey(PLUGIN_SLUG),
+            'item_name' => 'x402', // Name of this plugin (matching your EDD Download title).
+            'author' => 'wp-x402',
+            'item_id' => 14,
+            'version' => VERSION,
+        ];
+        return $data;
+    }
+
+    /**
      * Container definitions.
      * @return array<string, mixed>
      */
@@ -50,27 +72,5 @@ class ServiceProvider extends DefaultServiceProvider
                 Factory::getPluginSettings(PluginFactory::create(PLUGIN_SLUG))
             ),
         ];
-    }
-
-    /**
-     * Build the EDD License Manager's config data array.
-     * @return array<string, mixed>
-     */
-    public static function getLicenseData(): array
-    {
-        /** @var array<string, mixed>|null $data */
-        static $data;
-        if (is_array($data)) {
-            return $data;
-        }
-        $data = [
-            'api_url' => apply_filters('wp_x402_license_api_url', 'https://wp-x402.com/'),
-            'license' => License::getLicenseKey(PLUGIN_SLUG),
-            'item_name' => 'x402', // Name of this plugin (matching your EDD Download title).
-            'author' => 'wp-x402',
-            'item_id' => 14,
-            'version' => VERSION,
-        ];
-        return $data;
     }
 }

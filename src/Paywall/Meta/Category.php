@@ -85,7 +85,7 @@ title="%s"></span>',
         if (wp_doing_ajax()) {
             return;
         }
-        echo <<<STYLE
+        echo <<<'STYLE'
             <style>
                 #x402 {
                     width: 45px;

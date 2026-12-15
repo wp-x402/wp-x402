@@ -19,6 +19,10 @@ class UrlResource extends BaseModel
 
     protected string $url;
 
+    protected string $description;
+
+    protected string $mime_type;
+
     public function getUrl(): string
     {
         return $this->url;
@@ -29,8 +33,6 @@ class UrlResource extends BaseModel
         $this->url = $url;
     }
 
-    protected string $description;
-
     public function getDescription(): string
     {
         return $this->description;
@@ -40,8 +42,6 @@ class UrlResource extends BaseModel
     {
         $this->description = $description;
     }
-
-    protected string $mime_type;
 
     public function getMimeType(): string
     {

@@ -24,6 +24,15 @@ class PaymentRequired extends BaseModel
 
     protected int $x402Version = 2;
 
+    protected string $error = '';
+
+    protected UrlResource $resource;
+
+    /** @var Accepts[] $accepts */
+    protected array $accepts;
+
+    protected ?Payload $payload = null;
+
     public function getX402Version(): int
     {
         return $this->x402Version;
@@ -33,8 +42,6 @@ class PaymentRequired extends BaseModel
     {
         $this->x402Version = $x402Version;
     }
-
-    protected string $error = '';
 
     public function getError(): string
     {
@@ -46,8 +53,6 @@ class PaymentRequired extends BaseModel
         $this->error = $error;
     }
 
-    protected UrlResource $resource;
-
     public function getResource(): UrlResource
     {
         return $this->resource;
@@ -57,9 +62,6 @@ class PaymentRequired extends BaseModel
     {
         $this->resource = new UrlResource($resource);
     }
-
-    /** @var Accepts[] $accepts */
-    protected array $accepts;
 
     /** @return Accepts[] */
     public function getAccepts(): array
@@ -73,8 +75,6 @@ class PaymentRequired extends BaseModel
             $this->accepts[] = new Accepts($accept);
         }
     }
-
-    protected ?Payload $payload = null;
 
     public function getPayload(): ?Payload
     {
