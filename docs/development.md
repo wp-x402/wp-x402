@@ -1,6 +1,37 @@
 # Development
 
-## Run it
+## Install
+
+### With Composer
+
+The package is `wp-x402/wp-x402`, of type `wordpress-plugin`. It goes on [Packagist](https://packagist.org/) at launch. Until then, add this repository to the site's `composer.json`:
+
+```json
+{
+  "repositories": [
+    {
+      "type": "vcs",
+      "url": "https://github.com/wp-x402/wp-x402"
+    }
+  ]
+}
+```
+
+Then require it:
+
+```sh
+composer require wp-x402/wp-x402
+```
+
+The site needs [`composer/installers`](https://github.com/composer/installers) to put the plugin in its plugins directory; [Bedrock](https://roots.io/bedrock/) sites already have it. The plugin's dependencies install into the site's `vendor/`, so the site must load Composer's autoloader, as Bedrock does. Then activate the plugin as usual, for example with `wp plugin activate wp-x402`.
+
+Once it's on Packagist, the `repositories` entry is no longer needed.
+
+### From a release
+
+Download `wp-x402.zip` from the [latest release](https://github.com/wp-x402/wp-x402/releases/latest) and upload it under **Plugins → Add New → Upload Plugin**. The zip includes its dependencies. Sites installed this way update from GitHub releases (see [Releases](releases.md)).
+
+## Run it from a checkout
 
 1. Run `composer install`.
 2. Mount or symlink this checkout into a WordPress site's `wp-content/plugins/wp-x402`, and activate it.

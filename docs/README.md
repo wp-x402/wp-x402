@@ -6,4 +6,4 @@ wp-x402 paywalls WordPress posts with [x402](https://www.x402.org/) payments in 
 | --- | --- |
 | [Settings](settings.md) | Site owners: setting the plugin up and choosing what's paywalled |
 | [Releases](releases.md) | Maintainers: versioning, publishing a release, and how sites update |
-| [Development](development.md) | Maintainers: running it locally, tests and code layout |
+| [Development](development.md) | Installing it with Composer or from a release, running it from a checkout, tests and code layout |
