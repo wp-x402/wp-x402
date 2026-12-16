@@ -6,7 +6,6 @@ namespace WpX402\WpX402\Tests\Paywall;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
-use WpX402\WpX402\Paywall\ForHumans;
 use WP_Post;
 use WP_REST_Response;
 use WpX402\WpX402\Api\Api;
@@ -16,6 +15,7 @@ use WpX402\WpX402\License\Status;
 use WpX402\WpX402\Networks\Mainnet;
 use WpX402\WpX402\Paywall\AbstractPaywall;
 use WpX402\WpX402\Paywall\Access;
+use WpX402\WpX402\Paywall\ForHumans;
 use WpX402\WpX402\Paywall\ForRestAndFeeds;
 use WpX402\WpX402\Paywall\Paywall;
 use WpX402\WpX402\Paywall\PaywallInterface;
