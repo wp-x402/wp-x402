@@ -53,24 +53,24 @@ class ForHumans extends AbstractPaywall
     public const int EXCERPT_LENGTH = 55;
 
     /**
-     * Appended to a trimmed teaser.
-     */
-    public const string MORE = '&hellip;';
-
-    /**
      * WordPress' default "more" string, appended to an excerpt trimmed from the content.
      */
     public const string EXCERPT_MORE = ' [&hellip;]';
 
     /**
-     * The "more" tag in a post's raw content.
+     * Appended to a trimmed teaser.
      */
-    private const string MORE_TAG = '<!--more';
+    public const string MORE = '&hellip;';
 
     /**
      * The browser payment script's handle.
      */
     public const string SCRIPT_HANDLE = 'wp-x402-paywall';
+
+    /**
+     * The "more" tag in a post's raw content.
+     */
+    private const string MORE_TAG = '<!--more';
 
     /**
      * Add class hooks.
