@@ -239,13 +239,77 @@ class ForHumansTest extends TestCase
     }
 
     /**
-     * Test theContent() keeps the content outside the main query's loop (archives, widgets, excerpts).
+     * Test theContent() keeps the content on the post's page outside the main query's loop (widgets).
      */
     public function testTheContentKeepsContentOutsideTheLoop(): void
     {
-        $GLOBALS['post'] = $this->post;
+        $this->goToPost();
+        $GLOBALS['wp_query']->in_the_loop = false;
 
         $this->assertSame(self::FREE . self::PAID, $this->theContent(self::FREE . self::PAID));
+    }
+
+    /**
+     * Test theContent() shows a teaser and a link to the post in an archive, without the paywall.
+     */
+    public function testTheContentInArchive(): void
+    {
+        add_filter('excerpt_length', static fn(): int => self::TEASER_LENGTH);
+        $this->goToArchive();
+        $content = $this->theContent(self::FREE . self::PAID);
+        remove_all_filters('excerpt_length');
+
+        $this->assertStringContainsString('The free part.' . ForHumans::MORE, $content);
+        $this->assertStringNotContainsString('The paid part.', $content);
+        $this->assertStringNotContainsString('class="wp-x402-paywall"', $content);
+        $this->assertStringContainsString(sprintf('href="%s"', get_permalink($this->post)), $content);
+    }
+
+    /**
+     * Test theContent() keeps an archive's content when WordPress stopped it at the "more" tag.
+     */
+    public function testTheContentInArchiveKeepsMoreTag(): void
+    {
+        $this->post->post_content = self::FREE . '<!--more-->' . self::PAID;
+        $this->goToArchive();
+
+        $this->assertSame(self::FREE, $this->theContent(self::FREE));
+    }
+
+    /**
+     * Test theContent() keeps an archive's content when the paywall is off for the post.
+     */
+    public function testTheContentInArchiveWhenDisabled(): void
+    {
+        carbon_set_post_meta($this->post->ID, PaywallInterface::PAYWALL_ENABLED, self::UNCHECKED);
+        $this->goToArchive();
+
+        $this->assertSame(self::FREE . self::PAID, $this->theContent(self::FREE . self::PAID));
+    }
+
+    /**
+     * Test getTheExcerpt() empties an excerpt that is the whole paywalled post, and keeps the others.
+     */
+    public function testGetTheExcerpt(): void
+    {
+        $whole = 'The free part. The paid part.';
+        $trimmed = 'The free part' . ForHumans::EXCERPT_MORE;
+
+        $this->assertSame('', $this->invoke($this->paywall, 'getTheExcerpt', $whole, $this->post));
+        $this->assertSame($trimmed, $this->invoke($this->paywall, 'getTheExcerpt', $trimmed, $this->post));
+        $this->assertSame($whole, $this->invoke($this->paywall, 'getTheExcerpt', $whole, null));
+
+        $this->post->post_excerpt = self::EXCERPT;
+        $this->assertSame(self::EXCERPT, $this->invoke($this->paywall, 'getTheExcerpt', self::EXCERPT, $this->post));
+        $this->post->post_excerpt = '';
+
+        $this->post->post_content = self::FREE . '<!--more-->' . self::PAID;
+        $free = 'The free part.';
+        $this->assertSame($free, $this->invoke($this->paywall, 'getTheExcerpt', $free, $this->post));
+
+        carbon_set_post_meta($this->post->ID, PaywallInterface::PAYWALL_ENABLED, self::UNCHECKED);
+        $this->post->post_content = self::FREE . self::PAID;
+        $this->assertSame($whole, $this->invoke($this->paywall, 'getTheExcerpt', $whole, $this->post));
     }
 
     /**
@@ -254,6 +318,17 @@ class ForHumansTest extends TestCase
     private function goToPost(): void
     {
         $query = new WP_Query(['p' => $this->post->ID]);
+        $GLOBALS['wp_query'] = $GLOBALS['wp_the_query'] = $query;
+        $query->the_post();
+        $GLOBALS['post'] = $this->post;
+    }
+
+    /**
+     * Set up the main query as the blog's archive, inside the loop on the post.
+     */
+    private function goToArchive(): void
+    {
+        $query = new WP_Query(['post__in' => [$this->post->ID]]);
         $GLOBALS['wp_query'] = $GLOBALS['wp_the_query'] = $query;
         $query->the_post();
         $GLOBALS['post'] = $this->post;

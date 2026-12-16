@@ -11,9 +11,11 @@ use function apply_filters;
 use function base64_encode;
 use function define;
 use function defined;
+use function doing_filter;
 use function esc_attr;
 use function esc_html;
 use function esc_html__;
+use function esc_url;
 use function force_balance_tags;
 use function get_permalink;
 use function get_post;
@@ -24,6 +26,7 @@ use function is_singular;
 use function json_encode;
 use function nocache_headers;
 use function sprintf;
+use function str_contains;
 use function str_ends_with;
 use function str_replace;
 use function strpos;
@@ -37,7 +40,8 @@ use const WpX402\WpX402\VERSION;
 
 /**
  * Class ForHumans
- * Replaces a paywalled post's content with a teaser and the paywall, on the post's own page.
+ * Replaces a paywalled post's content with a teaser: with the paywall on the post's own page, and with a link to
+ * it in archives. Keeps excerpts from showing a whole paywalled post.
  * @package WpX402\WpX402\Paywall
  */
 class ForHumans extends AbstractPaywall
@@ -47,6 +51,11 @@ class ForHumans extends AbstractPaywall
      * WordPress' default excerpt length, in words.
      */
     public const int EXCERPT_LENGTH = 55;
+
+    /**
+     * WordPress' default "more" string, appended to an excerpt trimmed from the content.
+     */
+    public const string EXCERPT_MORE = ' [&hellip;]';
 
     /**
      * Appended to a trimmed teaser.
@@ -59,6 +68,11 @@ class ForHumans extends AbstractPaywall
     public const string SCRIPT_HANDLE = 'wp-x402-paywall';
 
     /**
+     * The "more" tag in a post's raw content.
+     */
+    private const string MORE_TAG = '<!--more';
+
+    /**
      * Add class hooks.
      */
     public function addHooks(): void
@@ -66,6 +80,7 @@ class ForHumans extends AbstractPaywall
         $this->addAction('template_redirect', [$this, 'templateRedirect']);
         $this->addAction('wp_enqueue_scripts', [$this, 'enqueueScripts']);
         $this->addFilter('the_content', [$this, 'theContent']);
+        $this->addFilter('get_the_excerpt', [$this, 'getTheExcerpt'], 20, 2);
     }
 
     /**
@@ -112,8 +127,8 @@ class ForHumans extends AbstractPaywall
     }
 
     /**
-     * Replace the main post's content with a teaser and the paywall.
-     * Only the main query's singular post is paywalled here; archives, widgets and excerpts are left alone.
+     * Replace a paywalled post's content with a teaser: with the paywall on the post's own page, or with a link
+     * to it in archives (the blog, categories, tags, search), so they don't show the whole post.
      * The REST API and feeds are handled by ForRestAndFeeds.
      * @param string $content
      * @return string
@@ -121,9 +136,12 @@ class ForHumans extends AbstractPaywall
      */
     protected function theContent(string $content): string
     {
+        if (!is_singular()) {
+            return $this->getArchiveContent($content);
+        }
+
         $post = get_post();
         if (
-            !is_singular() ||
             !in_the_loop() ||
             !is_main_query() ||
             !$post instanceof WP_Post ||
@@ -133,6 +151,64 @@ class ForHumans extends AbstractPaywall
         }
 
         return $this->getTeaser($post, $content) . $this->getPaywallHtml($post);
+    }
+
+    /**
+     * Keep an excerpt made from a paywalled post's content from giving the whole post away.
+     * WordPress trims an excerpt to `excerpt_length` words and appends `excerpt_more`; an excerpt without it is the
+     * whole post (or all of it before the "more" tag, which is free). A manual excerpt is left alone.
+     * @param string $excerpt
+     * @param WP_Post|null $post
+     * @return string
+     */
+    protected function getTheExcerpt(string $excerpt, ?WP_Post $post = null): string
+    {
+        if (
+            !$post instanceof WP_Post ||
+            has_excerpt($post) ||
+            str_contains($post->post_content, self::MORE_TAG) ||
+            str_ends_with($excerpt, (string)apply_filters('excerpt_more', self::EXCERPT_MORE)) ||
+            !$this->isPaywallActive($post)
+        ) {
+            return $excerpt;
+        }
+
+        return '';
+    }
+
+    /**
+     * Return a paywalled post's content for an archive: its teaser and a link to the post, where it can be paid
+     * for. WordPress already stops the content at a "more" tag in archives and links to the rest, so that is kept.
+     * @param string $content
+     * @return string
+     */
+    protected function getArchiveContent(string $content): string
+    {
+        $post = get_post();
+        if (
+            // wp_trim_excerpt() runs the_content: getTheExcerpt() handles excerpts.
+            doing_filter('get_the_excerpt') ||
+            !$post instanceof WP_Post ||
+            str_contains($post->post_content, self::MORE_TAG) ||
+            !$this->isPaywallActive($post)
+        ) {
+            return $content;
+        }
+
+        $html = sprintf(
+            '%1$s<p class="wp-x402-paywall__more"><a href="%2$s">%3$s</a></p>',
+            $this->getTeaser($post, $content),
+            esc_url((string)get_permalink($post)),
+            esc_html(
+                sprintf(
+                    /* translators: %s: The post's price, e.g. $0.01. */
+                    __('Continue reading for %s', 'wp-x402'),
+                    Setting::getPrice()
+                )
+            )
+        );
+
+        return (string)apply_filters('wp_x402_archive_html', $html, $post);
     }
 
     /**
