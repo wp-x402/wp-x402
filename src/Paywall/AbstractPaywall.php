@@ -60,8 +60,8 @@ abstract class AbstractPaywall extends AbstractContainerProvider implements
 
     /**
      * Is the paywall in force for the post, for the current user? It is when the post is paywalled, the wallet
-     * is valid, the license allows payments (any site on Testnet, a valid license on Mainnet), the user can't edit the post (authors and editors always see their posts), and the
-     * request doesn't carry paid access to it.
+     * is valid, the license allows payments (any site on Testnet, a valid license on Mainnet), the user can't
+     * edit the post (authors and editors always see their posts), and the request doesn't carry paid access to it.
      * @param WP_Post $post
      * @return bool
      */
@@ -75,12 +75,22 @@ abstract class AbstractPaywall extends AbstractContainerProvider implements
             return false;
         }
 
+        return $this->getSetupProblem() === null;
+    }
+
+    /**
+     * What keeps the paywall off for every post, if anything: a wallet address that isn't valid, or Mainnet
+     * without a valid license.
+     * @return SetupProblem|null
+     */
+    protected function getSetupProblem(): ?SetupProblem
+    {
         $validator = $this->getContainer()?->get(ServiceProvider::WALLET_ADDRESS_VALIDATOR);
         if (!$validator instanceof WalletAddressValidator || !Api::isValidWallet($validator, Setting::getWallet())) {
-            return false;
+            return SetupProblem::Wallet;
         }
 
-        return License::allowsPayments();
+        return License::allowsPayments() ? null : SetupProblem::License;
     }
 
     /**

@@ -7,8 +7,10 @@ namespace WpX402\WpX402\Paywall;
 use WP_Post;
 use WpX402\WpX402\Settings\Setting;
 use function __;
+use function admin_url;
 use function apply_filters;
 use function base64_encode;
+use function current_user_can;
 use function define;
 use function defined;
 use function doing_filter;
@@ -63,9 +65,24 @@ class ForHumans extends AbstractPaywall
     public const string MORE = '&hellip;';
 
     /**
+     * The editor notice's modifier class when the paywall is on for visitors.
+     */
+    public const string NOTICE_ACTIVE = 'active';
+
+    /**
      * The browser payment script's handle.
      */
     public const string SCRIPT_HANDLE = 'wp-x402-paywall';
+
+    /**
+     * The capability that gets a link to the settings in the editor notice.
+     */
+    public const string SETTINGS_CAPABILITY = 'manage_options';
+
+    /**
+     * The settings page, relative to the admin URL, with the plugin's slug.
+     */
+    public const string SETTINGS_PATH = 'options-general.php?page=%s';
 
     /**
      * The "more" tag in a post's raw content.
@@ -141,12 +158,15 @@ class ForHumans extends AbstractPaywall
         }
 
         $post = get_post();
-        if (
-            !in_the_loop() ||
-            !is_main_query() ||
-            !$post instanceof WP_Post ||
-            !$this->isPaywallActive($post)
-        ) {
+        if (!in_the_loop() || !is_main_query() || !$post instanceof WP_Post) {
+            return $content;
+        }
+
+        if ($this->showsEditorNotice($post)) {
+            return $this->getEditorNotice($post) . $content;
+        }
+
+        if (!$this->isPaywallActive($post)) {
             return $content;
         }
 
@@ -239,6 +259,70 @@ class ForHumans extends AbstractPaywall
         }
 
         return wpautop(esc_html($teaser));
+    }
+
+    /**
+     * Should the current user see the editor notice on the post? They do when the post is paywalled and they can
+     * edit it, so they see the whole post where visitors get the paywall. Filter with
+     * `wp_x402_show_editor_notice`, e.g. to show it only to users with a higher capability.
+     * @param WP_Post $post
+     * @return bool
+     */
+    protected function showsEditorNotice(WP_Post $post): bool
+    {
+        $show = current_user_can('edit_post', $post->ID) && Paywall::isPaywalled($post->ID);
+
+        return (bool)apply_filters('wp_x402_show_editor_notice', $show, $post);
+    }
+
+    /**
+     * Return the notice for users who can edit a paywalled post: what visitors see, or why the paywall is off for
+     * everyone. Users who can manage options get a link to the settings. Filter with `wp_x402_editor_notice_html`.
+     * @param WP_Post $post
+     * @return string
+     */
+    protected function getEditorNotice(WP_Post $post): string
+    {
+        $problem = $this->getSetupProblem();
+        $message = match ($problem) {
+            SetupProblem::License => __(
+                'The paywall is off for everyone: Mainnet needs an active license. Add one in the x402 settings, or switch to Testnet.',
+                'wp-x402'
+            ),
+            SetupProblem::Wallet => __(
+                'The paywall is off for everyone: the wallet address in the x402 settings isn\'t valid.',
+                'wp-x402'
+            ),
+            null => sprintf(
+                /* translators: 1: The post's price, e.g. $0.01. 2: The network, "Testnet" or "Mainnet". */
+                __(
+                    'Visitors see the part above the paywall and pay %1$s in USDC on %2$s to read the rest. You see all of it because you can edit this post.',
+                    'wp-x402'
+                ),
+                Setting::getPrice(),
+                Setting::isMainnet() ? __('Mainnet', 'wp-x402') : __('Testnet', 'wp-x402')
+            ),
+        };
+
+        $link = '';
+        if (current_user_can(self::SETTINGS_CAPABILITY)) {
+            $link = sprintf(
+                ' <a href="%1$s">%2$s</a>',
+                esc_url(admin_url(sprintf(self::SETTINGS_PATH, $this->getPlugin()->getSlug()))),
+                esc_html__('x402 settings', 'wp-x402')
+            );
+        }
+
+        $html = sprintf(
+            '<aside class="wp-x402-notice wp-x402-notice--%1$s" role="note">' .
+            '<p><strong>%2$s</strong> %3$s%4$s</p></aside>',
+            esc_attr($problem?->value ?? self::NOTICE_ACTIVE),
+            esc_html__('Paywalled post.', 'wp-x402'),
+            esc_html($message),
+            $link
+        );
+
+        return (string)apply_filters('wp_x402_editor_notice_html', $html, $post, $problem);
     }
 
     /**
