@@ -33,6 +33,7 @@ class SettingTest extends TestCase
         $this->assertSame('', Setting::getWallet());
         $this->assertSame(Testnet::class, Setting::getNetwork());
         $this->assertFalse(Setting::isMainnet());
+        $this->assertSame('testnet', Setting::getNetworkName());
         $this->assertFalse(Setting::allowTelemetry());
         $this->assertSame('$0.01', Setting::getPrice());
         $this->assertSame('10000', Setting::getAmount());
@@ -56,6 +57,7 @@ class SettingTest extends TestCase
         $this->assertSame($wallet, Setting::getWallet());
         $this->assertSame(Mainnet::class, Setting::getNetwork());
         $this->assertTrue(Setting::isMainnet());
+        $this->assertSame('mainnet', Setting::getNetworkName());
         $this->assertTrue(Setting::allowTelemetry());
         $this->assertSame('$1.50', Setting::getPrice());
         $this->assertSame('1500000', Setting::getAmount());

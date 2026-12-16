@@ -60,7 +60,7 @@ abstract class AbstractPaywall extends AbstractContainerProvider implements
 
     /**
      * Is the paywall in force for the post, for the current user? It is when the post is paywalled, the wallet
-     * and license are valid, the user can't edit the post (authors and editors always see their posts), and the
+     * is valid, the license allows payments (any site on Testnet, a valid license on Mainnet), the user can't edit the post (authors and editors always see their posts), and the
      * request doesn't carry paid access to it.
      * @param WP_Post $post
      * @return bool
@@ -80,7 +80,7 @@ abstract class AbstractPaywall extends AbstractContainerProvider implements
             return false;
         }
 
-        return License::isValid();
+        return License::allowsPayments();
     }
 
     /**

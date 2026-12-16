@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace WpX402\WpX402\Paywall;
 
 use JsonException;
-use ReflectionClass;
 use WP_Error;
 use WP_Http;
 use WpX402\WpX402\Api\Api;
@@ -36,7 +35,6 @@ use function sprintf;
 use function status_header;
 use function strip_tags;
 use function stripos;
-use function strtolower;
 use function TheFrosty\WpUtilities\exitOrThrow;
 use function wp_remote_retrieve_body;
 use function wp_remote_retrieve_response_code;
@@ -127,8 +125,8 @@ class ForBots extends AbstractPaywall
             return;
         }
 
-        // 3. Validate the license.
-        if (!License::isValid()) {
+        // 3. Validate the license: Testnet needs none, Mainnet a valid one.
+        if (!License::allowsPayments()) {
             // @TODO: Add logging or temp transient storage for admin notice.
             setHeader(__('Error: Invalid or Expired License', 'wp-x402'));
             return;
@@ -307,7 +305,7 @@ class ForBots extends AbstractPaywall
     {
         return [
             Api::ACTION => $action,
-            Api::NETWORK => strtolower((new ReflectionClass(Setting::getNetwork()))->getShortName()),
+            Api::NETWORK => Setting::getNetworkName(),
             Api::PAYMENT_REQUIREMENTS => base64_encode(
                 json_encode($payment_required->getAccepts()[0]->toArray(), JSON_THROW_ON_ERROR)
             ),

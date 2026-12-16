@@ -6,6 +6,7 @@ namespace WpX402\WpX402\Settings;
 
 use Dwnload\WpSettingsApi\Api\Options;
 use NumberFormatter;
+use WpX402\WpX402\Api\Api;
 use WpX402\WpX402\Networks\Mainnet;
 use WpX402\WpX402\Networks\Testnet;
 use WpX402\WpX402\Paywall\PaywallInterface;
@@ -99,6 +100,15 @@ class Setting
         $price = (float)self::getGeneralSetting(General::PRICE, PaywallInterface::DEFAULT_PRICE);
 
         return (string)max(0, (int)round($price * (10 ** $decimals)));
+    }
+
+    /**
+     * Return the network's name, as the API takes it: "mainnet" or "testnet".
+     * @return string
+     */
+    public static function getNetworkName(): string
+    {
+        return self::isMainnet() ? Api::NETWORK_MAINNET : Api::NETWORK_TESTNET;
     }
 
     /**

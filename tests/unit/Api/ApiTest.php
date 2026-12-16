@@ -8,8 +8,10 @@ use Multicoin\AddressValidator\CurrencyFactory;
 use Multicoin\AddressValidator\WalletAddressValidator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use WpX402\WpX402\Api\Api;
 use WpX402\WpX402\License\License;
+use WpX402\WpX402\Settings\Setting;
 use WpX402\WpX402\Tests\TestCase;
 use function add_filter;
 use function home_url;
@@ -23,6 +25,8 @@ use const WpX402\WpX402\VERSION;
  * @package WpX402\WpX402\Tests\Api
  */
 #[CoversClass(Api::class)]
+#[UsesClass(License::class)]
+#[UsesClass(Setting::class)]
 class ApiTest extends TestCase
 {
 
@@ -64,7 +68,7 @@ class ApiTest extends TestCase
     }
 
     /**
-     * Test wpRemote() sends a JSON POST with our user agent.
+     * Test wpRemote() sends a JSON POST with our user agent, and the site's license, network and URL.
      */
     public function testWpRemote(): void
     {
@@ -77,7 +81,12 @@ class ApiTest extends TestCase
         $this->assertSame('https://api.wp-x402.com/verify', $request['url']);
         $this->assertSame('POST', $request['args']['method']);
         $this->assertSame(
-            ['foo' => 'bar', Api::LICENSE => License::getKey(), Api::SITE_URL => home_url()],
+            [
+                'foo' => 'bar',
+                Api::LICENSE => License::getKey(),
+                Api::NETWORK => Api::NETWORK_TESTNET,
+                Api::SITE_URL => home_url(),
+            ],
             json_decode($request['args']['body'], true, flags: JSON_THROW_ON_ERROR)
         );
         $this->assertSame('application/json', $request['args']['headers']['Content-Type']);

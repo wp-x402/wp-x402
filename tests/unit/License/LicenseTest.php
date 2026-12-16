@@ -12,6 +12,9 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use WpX402\WpX402\License\Answer;
 use WpX402\WpX402\License\License;
 use WpX402\WpX402\License\Status;
+use WpX402\WpX402\Networks\Mainnet;
+use WpX402\WpX402\Settings\General;
+use WpX402\WpX402\Settings\Setting;
 use WpX402\WpX402\Tests\TestCase;
 use function update_option;
 
@@ -21,6 +24,7 @@ use function update_option;
  */
 #[CoversClass(License::class)]
 #[UsesClass(Answer::class)]
+#[UsesClass(Setting::class)]
 class LicenseTest extends TestCase
 {
 
@@ -101,5 +105,19 @@ class LicenseTest extends TestCase
         License::save('', new Answer(Status::Valid));
 
         $this->assertFalse(License::isValid());
+    }
+
+    /**
+     * Test allowsPayments(): any site on Testnet, only a valid license on Mainnet.
+     */
+    public function testAllowsPayments(): void
+    {
+        $this->assertTrue(License::allowsPayments());
+
+        $this->setGeneralSettings([General::NETWORK => Mainnet::class]);
+        $this->assertFalse(License::allowsPayments());
+
+        License::save(self::KEY, new Answer(Status::Valid));
+        $this->assertTrue(License::allowsPayments());
     }
 }

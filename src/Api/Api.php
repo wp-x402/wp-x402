@@ -8,6 +8,7 @@ use Multicoin\AddressValidator\WalletAddressValidator;
 use TheFrosty\WpUtilities\Api\WpRemote;
 use WP_Error;
 use WpX402\WpX402\License\License;
+use WpX402\WpX402\Settings\Setting;
 use function apply_filters;
 use function array_merge;
 use function esc_url;
@@ -37,6 +38,8 @@ class Api
     public const string HEADER_X_PAYMENT = 'X-PAYMENT';
     public const string LICENSE = 'license';
     public const string NETWORK = 'network';
+    public const string NETWORK_MAINNET = 'mainnet';
+    public const string NETWORK_TESTNET = 'testnet';
     public const string PAYMENT_REQUIREMENTS = 'paymentRequirements';
     public const string PAYMENT_SIGNATURE = 'paymentSignature';
     public const string SITE_URL = 'url';
@@ -66,7 +69,8 @@ class Api
     }
 
     /**
-     * Return a remote POST request. Every request carries the site's license key and URL.
+     * Return a remote POST request. Every request carries the site's license key, URL and network: the API
+     * serves Testnet without a license, as a rate-limited trial, and needs a license on Mainnet.
      * @param string $url URL.
      * @param array $data POST body data.
      * @param array $args Additional POST request args.
@@ -75,9 +79,9 @@ class Api
      */
     public static function wpRemote(string $url, array $data, array $args = []): array|WP_Error
     {
-        // The API only serves licensed sites.
         $data += [
             self::LICENSE => License::getKey(),
+            self::NETWORK => Setting::getNetworkName(),
             self::SITE_URL => home_url(),
         ];
         $defaults = [
