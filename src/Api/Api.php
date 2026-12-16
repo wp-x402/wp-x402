@@ -91,6 +91,6 @@ class Api
             'user-agent' => sprintf('%s/%s; %s', self::USER_AGENT, VERSION, esc_url(get_bloginfo('url'))),
         ];
 
-        return (new self())->wpRemotePost($url, array_merge($defaults, $args));
+        return new self()->wpRemotePost($url, array_merge($defaults, $args));
     }
 }
