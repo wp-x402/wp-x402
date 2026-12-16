@@ -26,6 +26,8 @@ Paste the license key from your wp-x402.com purchase into **License Key** and sa
 - **Anyone who can edit a post** always sees it in full, so check the paywall in a private window.
 - **The more tag:** a post shows everything before its *more* block, then the paywall.
 - **REST API and feeds:** the paywall applies there too.
+- **Archives:** the blog, category, tag and search pages show a paywalled post's teaser and a **Continue reading** link to it. A post with a *more* block shows what's before it, as usual. Filter the HTML with `wp_x402_archive_html`.
+- **Excerpts:** an excerpt that would be the whole post (one shorter than the excerpt length) is left empty. Write a manual excerpt to show one.
 
 ## Agents
 
