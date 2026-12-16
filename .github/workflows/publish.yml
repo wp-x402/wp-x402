@@ -23,6 +23,10 @@ on:
   release:
     types: [ published ]
 
+# Attaching the zip to the release needs write access to the repository's contents; the default token only reads.
+permissions:
+  contents: write
+
 jobs:
   Build:
     name: Build and Upload Release
