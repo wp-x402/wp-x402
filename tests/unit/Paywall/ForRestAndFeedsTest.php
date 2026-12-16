@@ -15,6 +15,7 @@ use WpX402\WpX402\License\Status;
 use WpX402\WpX402\Networks\Mainnet;
 use WpX402\WpX402\Paywall\AbstractPaywall;
 use WpX402\WpX402\Paywall\Access;
+use WpX402\WpX402\Paywall\ForHumans;
 use WpX402\WpX402\Paywall\ForRestAndFeeds;
 use WpX402\WpX402\Paywall\Paywall;
 use WpX402\WpX402\Paywall\PaywallInterface;
@@ -46,6 +47,7 @@ use const ABSPATH;
 #[UsesClass(Paywall::class)]
 #[UsesClass(ServiceProvider::class)]
 #[UsesClass(Setting::class)]
+#[UsesClass(ForHumans::class)]
 class ForRestAndFeedsTest extends TestCase
 {
 

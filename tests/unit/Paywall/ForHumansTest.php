@@ -24,6 +24,7 @@ use WpX402\WpX402\Paywall\Entitlement;
 use WpX402\WpX402\Paywall\ForHumans;
 use WpX402\WpX402\Paywall\Paywall;
 use WpX402\WpX402\Paywall\PaywallInterface;
+use WpX402\WpX402\Paywall\SetupProblem;
 use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\General;
 use WpX402\WpX402\Settings\Setting;
@@ -39,10 +40,14 @@ use function remove_all_filters;
 use function sprintf;
 use function time;
 use function wp_delete_post;
+use function wp_delete_user;
 use function wp_dequeue_script;
 use function wp_deregister_script;
 use function wp_insert_post;
+use function wp_insert_user;
 use function wp_script_is;
+use function wp_set_current_user;
+use const ABSPATH;
 use const HOUR_IN_SECONDS;
 use const JSON_THROW_ON_ERROR;
 
@@ -63,6 +68,7 @@ use const JSON_THROW_ON_ERROR;
 #[UsesClass(UrlResource::class)]
 #[UsesClass(Paywall::class)]
 #[UsesClass(ServiceProvider::class)]
+#[UsesClass(SetupProblem::class)]
 #[UsesClass(Setting::class)]
 #[UsesClass(Testnet::class)]
 class ForHumansTest extends TestCase
@@ -73,6 +79,12 @@ class ForHumansTest extends TestCase
     private const string FREE = '<p>The free part.</p>';
     private const string PAID = '<p>The paid part.</p>';
     private const int TEASER_LENGTH = 3;
+
+    /**
+     * Users made by logInAs(), deleted in tearDown().
+     * @var int[]
+     */
+    private array $user_ids = [];
     private const string UNCHECKED = '';
 
     private ForHumans $paywall;
@@ -112,6 +124,13 @@ class ForHumansTest extends TestCase
         $this->setStaticRequest(AbstractPaywall::class, null);
         wp_delete_post($this->post->ID, true);
         $this->setLicenseStatus(null);
+        wp_set_current_user(0);
+        require_once ABSPATH . 'wp-admin/includes/user.php';
+        foreach ($this->user_ids as $user_id) {
+            wp_delete_user($user_id);
+        }
+        $this->user_ids = [];
+        remove_all_filters('wp_x402_show_editor_notice');
         parent::tearDown();
     }
 
@@ -239,6 +258,65 @@ class ForHumansTest extends TestCase
     }
 
     /**
+     * Test an editor sees the whole post, after a notice saying what visitors see, with a link to the settings
+     * for an administrator only.
+     */
+    public function testEditorNotice(): void
+    {
+        $this->logInAs('editor');
+        $this->goToPost();
+        $content = $this->theContent(self::FREE . self::PAID);
+
+        $this->assertStringStartsWith('<aside class="wp-x402-notice wp-x402-notice--active" role="note">', $content);
+        $this->assertStringContainsString('$0.01 in USDC on Testnet', $content);
+        $this->assertStringEndsWith(self::FREE . self::PAID, $content);
+        $this->assertStringNotContainsString('wp-x402-paywall', $content);
+        $this->assertStringNotContainsString('options-general.php', $content);
+
+        $this->logInAs('administrator');
+        $this->paywall->setPlugin($this->plugin);
+        $this->assertStringContainsString('options-general.php?page=', $this->theContent(self::PAID));
+    }
+
+    /**
+     * Test the editor notice says why the paywall is off: an invalid wallet, or Mainnet without a license.
+     */
+    public function testEditorNoticeSaysWhyThePaywallIsOff(): void
+    {
+        $this->logInAs('editor');
+        $this->goToPost();
+        $notice = 'wp-x402-notice--%s';
+
+        $this->setGeneralSettings([General::NETWORK => Mainnet::class]);
+        $content = $this->theContent(self::PAID);
+        $this->assertStringContainsString(sprintf($notice, SetupProblem::Wallet->value), $content);
+
+        $this->setGeneralSettings([
+            General::ACCOUNT => 'base',
+            sprintf(General::WALLET, 'base') => self::EVM_WALLET,
+            General::NETWORK => Mainnet::class,
+        ]);
+        $this->setLicenseStatus(null);
+        $content = $this->theContent(self::PAID);
+        $this->assertStringContainsString(sprintf($notice, SetupProblem::License->value), $content);
+    }
+
+    /**
+     * Test the notice isn't shown on a post that isn't paywalled, or when `wp_x402_show_editor_notice` says no.
+     */
+    public function testNoEditorNotice(): void
+    {
+        $this->logInAs('editor');
+        $this->goToPost();
+        add_filter('wp_x402_show_editor_notice', '__return_false');
+        $this->assertSame(self::PAID, $this->theContent(self::PAID));
+
+        remove_all_filters('wp_x402_show_editor_notice');
+        carbon_set_post_meta($this->post->ID, PaywallInterface::PAYWALL_ENABLED, self::UNCHECKED);
+        $this->assertSame(self::PAID, $this->theContent(self::PAID));
+    }
+
+    /**
      * Test theContent() keeps the content on the post's page outside the main query's loop (widgets).
      */
     public function testTheContentKeepsContentOutsideTheLoop(): void
@@ -321,6 +399,18 @@ class ForHumansTest extends TestCase
         $GLOBALS['wp_query'] = $GLOBALS['wp_the_query'] = $query;
         $query->the_post();
         $GLOBALS['post'] = $this->post;
+    }
+
+    /**
+     * Log in as a new user with the role.
+     * @param string $role
+     */
+    private function logInAs(string $role): void
+    {
+        $login = $role . '-' . $this->post->ID;
+        $user_id = (int)wp_insert_user(['user_login' => $login, 'user_pass' => $login, 'role' => $role]);
+        $this->user_ids[] = $user_id;
+        wp_set_current_user($user_id);
     }
 
     /**

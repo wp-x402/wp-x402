@@ -11,6 +11,7 @@ use WpX402\WpX402\License\Answer;
 use WpX402\WpX402\License\Client;
 use WpX402\WpX402\License\License as LicenseState;
 use WpX402\WpX402\License\Status;
+use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\License;
 use WpX402\WpX402\Tests\TestCase;
 use function get_settings_errors;
@@ -25,6 +26,7 @@ use const ABSPATH;
 #[UsesClass(Answer::class)]
 #[UsesClass(Client::class)]
 #[UsesClass(LicenseState::class)]
+#[UsesClass(ServiceProvider::class)]
 class LicenseTest extends TestCase
 {
 
