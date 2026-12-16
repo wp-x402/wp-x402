@@ -7,6 +7,7 @@ namespace WpX402\WpX402\Tests;
 use PHPUnit\Framework\Attributes\CoversFunction;
 use PHPUnit\Framework\Attributes\UsesClass;
 use WpX402\WpX402\Api\Api;
+use WpX402\WpX402\License\License;
 use WpX402\WpX402\Middleware\Middleware;
 use WpX402\WpX402\Settings\Misc;
 use WpX402\WpX402\Settings\Setting;
@@ -25,6 +26,7 @@ use const JSON_THROW_ON_ERROR;
 #[CoversFunction('WpX402\WpX402\anonymizer')]
 #[UsesClass(Api::class)]
 #[UsesClass(Setting::class)]
+#[UsesClass(License::class)]
 class FunctionsTest extends TestCase
 {
 

@@ -6,6 +6,7 @@ namespace WpX402\WpX402\Tests\Paywall;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use WpX402\WpX402\Paywall\ForHumans;
 use WP_Post;
 use WP_REST_Response;
 use WpX402\WpX402\Api\Api;
@@ -46,6 +47,7 @@ use const ABSPATH;
 #[UsesClass(Paywall::class)]
 #[UsesClass(ServiceProvider::class)]
 #[UsesClass(Setting::class)]
+#[UsesClass(ForHumans::class)]
 class ForRestAndFeedsTest extends TestCase
 {
 

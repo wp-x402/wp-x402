@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use Symfony\Component\HttpFoundation\Request;
+use WpX402\WpX402\License\License;
 use WpX402\WpX402\Api\Api;
 use WpX402\WpX402\Api\Bots;
 use WpX402\WpX402\Models\PaymentRequired;
@@ -46,6 +47,7 @@ use const JSON_THROW_ON_ERROR;
 #[UsesClass(Testnet::class)]
 #[UsesClass(Entitlement::class)]
 #[UsesClass(Setting::class)]
+#[UsesClass(License::class)]
 class ForBotsTest extends TestCase
 {
 

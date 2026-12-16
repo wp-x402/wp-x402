@@ -274,6 +274,7 @@ class ForHumansTest extends TestCase
         $this->assertStringNotContainsString('options-general.php', $content);
 
         $this->logInAs('administrator');
+        $this->paywall->setPlugin($this->plugin);
         $this->assertStringContainsString('options-general.php?page=', $this->theContent(self::PAID));
     }
 
