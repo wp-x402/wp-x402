@@ -16,3 +16,4 @@ package-lock.json export-ignore
 phpcs-ruleset.xml export-ignore
 phpstan.neon.dist export-ignore
 phpunit.xml export-ignore
+README.md export-ignore

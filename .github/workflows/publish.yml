@@ -64,7 +64,7 @@ jobs:
       - name: Create artifact
         uses: montudor/action-zip@v1
         with:
-          args: zip -X -r build/${{ github.event.repository.name }}.zip . -x *.git* bin** docs node_modules/\* .* "*/\.*" CLAUDE.md *.dist *.xml *.neon composer.* package*.json eslint.config.js  tests** build**
+          args: zip -X -r build/${{ github.event.repository.name }}.zip . -x *.git* bin** docs node_modules/\* .* "*/\.*" *.md *.dist *.xml *.neon composer.* package*.json eslint.config.js  tests** build**
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
