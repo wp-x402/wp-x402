@@ -6,13 +6,15 @@ The settings live in **Settings → x402 Settings** in the WordPress admin.
 
 Paste the license key from your wp-x402.com purchase into **License Key** and save. The plugin activates the key for this site with the store, which counts it against your plan's site limit, and checks it again once a day.
 
-**While the license isn't valid, the paywall is off and posts are free to read.** That covers a key that's missing, expired, disabled or out of sites. To move a license to another site, remove the key here first: that frees the site.
+**On Mainnet, the paywall is off while the license isn't valid, and posts are free to read.** That covers a key that's missing, expired, disabled or out of sites. To move a license to another site, remove the key here first: that frees the site.
+
+**Testnet needs no license.** Any site can try the plugin on Testnet: the API serves it as a trial, limited to a number of requests an hour per server, and answers 429 past that. A valid license lifts the limit on Testnet too.
 
 ## General
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| Network | **Testnet** (Base Sepolia, test USDC) or **Mainnet** (real USDC). Mainnet charges real money. | Testnet |
+| Network | **Testnet** (Base Sepolia, test USDC) or **Mainnet** (real USDC). Mainnet charges real money and needs a license. | Testnet |
 | Account | The wallet type payments go to: EVM (Base) or Solana. Browser payments need EVM; Solana works for bots only. | EVM |
 | EVM Wallet / Solana Wallet | The address that receives payments for that account type | none |
 | Price | What a post costs, in USDC | 0.01 |

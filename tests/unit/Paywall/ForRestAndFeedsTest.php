@@ -12,6 +12,7 @@ use WpX402\WpX402\Api\Api;
 use WpX402\WpX402\License\Answer;
 use WpX402\WpX402\License\License;
 use WpX402\WpX402\License\Status;
+use WpX402\WpX402\Networks\Mainnet;
 use WpX402\WpX402\Paywall\AbstractPaywall;
 use WpX402\WpX402\Paywall\Access;
 use WpX402\WpX402\Paywall\ForRestAndFeeds;
@@ -113,12 +114,27 @@ class ForRestAndFeedsTest extends TestCase
     }
 
     /**
-     * Test restPreparePost() keeps the content without a valid license, like the paywalls on the post's page.
+     * Test restPreparePost() keeps the content on Mainnet without a valid license, like the paywalls on the
+     * post's page.
      */
     public function testRestPreparePostKeepsContentWithoutLicense(): void
     {
+        $this->setGeneralSettings([
+            General::ACCOUNT => 'base',
+            sprintf(General::WALLET, 'base') => self::EVM_WALLET,
+            General::NETWORK => Mainnet::class,
+        ]);
         $this->setLicenseStatus(Status::SiteInactive);
         $this->assertSame(self::CONTENT, $this->restPreparePost()->get_data()['content']['rendered']);
+    }
+
+    /**
+     * Test restPreparePost() hides the content on Testnet without a license: Testnet is free to try.
+     */
+    public function testRestPreparePostHidesContentOnTestnetWithoutLicense(): void
+    {
+        $this->setLicenseStatus(null);
+        $this->assertSame('', $this->restPreparePost()->get_data()['content']['rendered']);
     }
 
     /**

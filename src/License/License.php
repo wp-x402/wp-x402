@@ -6,6 +6,7 @@ namespace WpX402\WpX402\License;
 
 use DateMalformedStringException;
 use DateTimeImmutable;
+use WpX402\WpX402\Settings\Setting;
 use function delete_option;
 use function get_option;
 use function is_array;
@@ -79,6 +80,15 @@ class License
         $expires = self::getExpires();
 
         return $expires === null || $expires->getTimestamp() > time();
+    }
+
+    /**
+     * Can the site take payments? Testnet is free to try without a license; Mainnet needs a valid one.
+     * @return bool
+     */
+    public static function allowsPayments(): bool
+    {
+        return !Setting::isMainnet() || self::isValid();
     }
 
     /**

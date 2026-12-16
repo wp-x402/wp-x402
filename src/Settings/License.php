@@ -52,7 +52,7 @@ class License extends AbstractContainerProvider
                 'wp-x402'
             ),
             Status::Invalid => __('This license key wasn\'t found.', 'wp-x402'),
-            null => __('Enter your license key to turn the paywall on.', 'wp-x402'),
+            null => __('Enter your license key to use Mainnet. Testnet works without one.', 'wp-x402'),
             default => __('This license isn\'t active on this site.', 'wp-x402'),
         };
     }

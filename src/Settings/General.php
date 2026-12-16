@@ -82,7 +82,10 @@ class General extends AbstractContainerProvider
             new SettingField([
                 SettingField::NAME => self::NETWORK,
                 SettingField::LABEL => esc_html__('Network', 'wp-x402'),
-                SettingField::DESC => esc_html__('Blockchain infrastructure.', 'wp-x402'),
+                SettingField::DESC => esc_html__(
+                    'Blockchain infrastructure. Testnet is free to try without a license, at a limited rate; Mainnet needs an active license.',
+                    'wp-x402'
+                ),
                 SettingField::DEFAULT => Testnet::class,
                 SettingField::TYPE => FieldTypes::FIELD_TYPE_SELECT,
                 SettingField::OPTIONS => [
