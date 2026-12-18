@@ -14,7 +14,6 @@
     "allow-plugins": {
       "composer/installers": true,
       "dealerdirect/phpcodesniffer-composer-installer": true,
-      "frontpack/composer-assets-plugin": true,
       "roots/wordpress-core-installer": true
     },
     "optimize-autoloader": true,
@@ -28,8 +27,6 @@
     "php": "^8.4",
     "ext-intl": "*",
     "dwnload/wp-settings-api": "^4.2",
-    "frontpack/composer-assets-plugin": "^1.0",
-    "htmlburger/carbon-fields": "^3.6",
     "php-di/php-di": "^7.1",
     "raphaelcangucu/multicoin-address-validator": "^1.3",
     "symfony/http-foundation": "^8.1.11",
@@ -60,16 +57,6 @@
       "WpX402\\WpX402\\Tests\\": "tests/unit"
     }
   },
-  "extra": {
-    "assets-dir": "assets/vendor",
-    "assets-files": {
-      "htmlburger/carbon-fields": [
-        "build",
-        "core/Libraries/Sidebar_Manager/assets"
-      ]
-    }
-  },
-  "assets-strategy": "copy",
   "scripts": {
     "phpcs": "bash ./vendor/bin/phpcs.sh --standard=phpcs-ruleset.xml",
     "phpcs:full": "vendor/bin/phpcs --standard=phpcs-ruleset.xml",

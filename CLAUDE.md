@@ -94,6 +94,5 @@ The plugin integrates with WordPress through:
 
 ### External Dependencies
 
-- `htmlburger/carbon-fields` - WordPress meta box framework
 - `symfony/http-foundation` - HTTP request/response handling
-- `thefrosty/wp-utilities` - Common WordPress utilities
+- `thefrosty/wp-utilities` - Common WordPress utilities, including the post and category paywall settings (`PostMeta`)

@@ -4,5 +4,5 @@ import neostandard from 'neostandard'
 // `npm run eslint:full` lints everything.
 export default neostandard({
   env: ['browser'],
-  ignores: ['assets/vendor/**', 'vendor/**', 'wordpress/**', 'tests/**']
+  ignores: ['vendor/**', 'wordpress/**', 'tests/**']
 })
