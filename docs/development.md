@@ -47,7 +47,7 @@ To point the plugin at a local copy of the API or the store, use the filters bel
 | `composer phpstan` | PHPStan on changed files (`phpstan:full` for everything). CI doesn't run it for now, until it moves to a shared wp-utilities-dev action. |
 | `composer phpcs` | PHP_CodeSniffer on changed files (`phpcs:full` for everything) |
 
-CI (`.github/workflows/main.yml`) runs all three on PHP 8.4 and the latest WordPress.
+CI (`.github/workflows/main.yml`) runs PHPUnit and PHP_CodeSniffer on PHP 8.4 and the latest WordPress.
 
 ## Layout
 
