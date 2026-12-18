@@ -6,10 +6,10 @@ namespace WpX402\WpX402\Paywall;
 
 use WpX402\WpX402\Paywall\Meta\Category;
 use WpX402\WpX402\Paywall\Meta\Post;
+use function filter_var;
 use function get_post_meta;
 use function get_post_type;
 use function get_term_meta;
-use function filter_var;
 use function get_the_category;
 use function is_string;
 use const FILTER_VALIDATE_BOOL;

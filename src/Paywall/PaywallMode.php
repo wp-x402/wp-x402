@@ -33,6 +33,7 @@ enum PaywallMode: string
 
     public function label(): string
     {
+        // phpcs:ignore PHPCompatibility.Variables.ForbiddenThisUseContexts.OutsideObjectContext
         return match ($this) {
             self::Always => esc_html__('Always paywall', 'wp-x402'),
             self::Follow => esc_html__('Follow its categories', 'wp-x402'),
