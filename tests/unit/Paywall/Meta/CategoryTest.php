@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace WpX402\WpX402\Tests\Paywall\Meta;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use Symfony\Component\HttpFoundation\Request;
 use TheFrosty\WpUtilities\PostMeta\Fields\Checkbox;
 use TheFrosty\WpUtilities\PostMeta\TermMetaManager;
 use WpX402\WpX402\Paywall\Meta\Category;
+use WpX402\WpX402\Paywall\Paywall;
+use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Tests\TestCase;
 use function get_term_meta;
 use function registered_meta_key_exists;
@@ -24,6 +27,8 @@ use function wp_update_term;
  * @package WpX402\WpX402\Tests\Paywall\Meta
  */
 #[CoversClass(Category::class)]
+#[UsesClass(Paywall::class)]
+#[UsesClass(ServiceProvider::class)]
 class CategoryTest extends TestCase
 {
 
