@@ -104,8 +104,9 @@ class Post extends AbstractContainerProvider
      */
     protected function registerFields(): void
     {
+        $can_edit = static fn(bool $allowed, string $key, int $id): bool => current_user_can('edit_post', $id);
         FieldsRegistrar::add([
-            'auth_callback' => static fn(bool $allowed, string $key, int $id): bool => current_user_can('edit_post', $id),
+            'auth_callback' => $can_edit,
             'default' => self::DEFAULT_VALUE,
             'field' => Checkbox::class,
             'id' => self::META_KEY,
