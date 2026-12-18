@@ -39,6 +39,17 @@ Paste the license key from your wp-x402.com purchase into **License Key** and sa
 
 The **Agents** list shows the bot user agents the plugin recognizes, from [ai.robots.txt](https://github.com/ai-robots-txt/ai.robots.txt), updated weekly. Bots on the list get an x402 payment request instead of the post.
 
+Change the list with the `wp_x402_agents` filter. Each key is a name looked for in the User-Agent header (ignoring case); the value is that agent's details from ai.robots.txt, which the paywall doesn't use, so `[]` will do. The filter runs after the weekly cache, so a change shows up at once, and it still runs when the list couldn't be downloaded (it gets an empty array).
+
+```php
+add_filter('wp_x402_agents', static function (array $agents): array {
+    $agents['MyBot'] = []; // Charge MyBot too.
+    unset($agents['Applebot-Extended']); // Let Applebot-Extended through.
+
+    return $agents;
+});
+```
+
 ## Misc
 
 **Allow telemetry** sends counts of payment attempts, successes and failures to wp-x402. It's off unless you tick it.
