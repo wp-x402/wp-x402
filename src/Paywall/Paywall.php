@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace WpX402\WpX402\Paywall;
 
 use WpX402\WpX402\Paywall\Meta\Category;
-use function carbon_get_post_meta;
-use function carbon_get_term_meta;
+use WpX402\WpX402\Paywall\Meta\Post;
 use function filter_var;
+use function get_post_meta;
 use function get_post_type;
+use function get_term_meta;
 use function get_the_category;
 use const FILTER_VALIDATE_BOOL;
 
@@ -41,7 +42,7 @@ class Paywall
      */
     public static function isCategoryExcludedFromPaywall(int $term_id): bool
     {
-        return (bool)filter_var(carbon_get_term_meta($term_id, Category::NAME), FILTER_VALIDATE_BOOL);
+        return (bool)filter_var(get_term_meta($term_id, Category::META_KEY, true), FILTER_VALIDATE_BOOL);
     }
 
     /**
@@ -82,7 +83,7 @@ class Paywall
      */
     private static function isPaywallEnabledForObject(int $post_id): bool
     {
-        $paywall_enabled = carbon_get_post_meta($post_id, PaywallInterface::PAYWALL_ENABLED);
-        return (bool)filter_var($paywall_enabled, FILTER_VALIDATE_BOOL);
+        // Registered with "yes" as its default ({@see Post::registerFields()}), so an unsaved post is paywalled.
+        return (bool)filter_var(get_post_meta($post_id, Post::META_KEY, true), FILTER_VALIDATE_BOOL);
     }
 }
