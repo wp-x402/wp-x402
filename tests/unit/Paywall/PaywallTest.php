@@ -7,11 +7,11 @@ namespace WpX402\WpX402\Tests\Paywall;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use WpX402\WpX402\Paywall\Meta\Category;
+use WpX402\WpX402\Paywall\Meta\Post;
 use WpX402\WpX402\Paywall\Paywall;
-use WpX402\WpX402\Paywall\PaywallInterface;
 use WpX402\WpX402\Tests\TestCase;
-use function carbon_set_post_meta;
-use function carbon_set_term_meta;
+use function update_post_meta;
+use function update_term_meta;
 use function wp_delete_post;
 use function wp_delete_term;
 use function wp_insert_post;
@@ -57,6 +57,7 @@ class PaywallTest extends TestCase
     {
         return [
             'enabled by default' => [null, false, true],
+            'never saved: checked by default' => [null, false, true],
             'enabled' => [self::CHECKED, false, true],
             'disabled' => [self::UNCHECKED, false, false],
             'enabled, category excluded' => [self::CHECKED, true, false],
@@ -72,14 +73,14 @@ class PaywallTest extends TestCase
     {
         $this->post_id = (int)wp_insert_post(['post_title' => __FUNCTION__, 'post_status' => 'publish']);
         if ($enabled !== null) {
-            carbon_set_post_meta($this->post_id, PaywallInterface::PAYWALL_ENABLED, $enabled);
+            update_post_meta($this->post_id, Post::META_KEY, $enabled);
         }
 
         $term = wp_insert_term(__FUNCTION__, self::TAXONOMY);
         $this->term_id = (int)$term['term_id'];
         wp_set_post_categories($this->post_id, [$this->term_id]);
         if ($excluded) {
-            carbon_set_term_meta($this->term_id, Category::NAME, self::CHECKED);
+            update_term_meta($this->term_id, Category::META_KEY, self::CHECKED);
         }
 
         $this->assertSame($expected, Paywall::isPaywalled($this->post_id));

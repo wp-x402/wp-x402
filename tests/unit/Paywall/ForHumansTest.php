@@ -22,16 +22,14 @@ use WpX402\WpX402\Paywall\AbstractPaywall;
 use WpX402\WpX402\Paywall\Access;
 use WpX402\WpX402\Paywall\Entitlement;
 use WpX402\WpX402\Paywall\ForHumans;
+use WpX402\WpX402\Paywall\Meta\Post;
 use WpX402\WpX402\Paywall\Paywall;
-use WpX402\WpX402\Paywall\PaywallInterface;
 use WpX402\WpX402\Paywall\SetupProblem;
 use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\General;
 use WpX402\WpX402\Settings\Setting;
-use WpX402\WpX402\Tests\TestCase;
 use function add_filter;
 use function base64_decode;
-use function carbon_set_post_meta;
 use function get_permalink;
 use function get_post;
 use function json_decode;
@@ -39,6 +37,7 @@ use function preg_match;
 use function remove_all_filters;
 use function sprintf;
 use function time;
+use function update_post_meta;
 use function wp_delete_post;
 use function wp_delete_user;
 use function wp_dequeue_script;
@@ -50,6 +49,7 @@ use function wp_set_current_user;
 use const ABSPATH;
 use const HOUR_IN_SECONDS;
 use const JSON_THROW_ON_ERROR;
+use WpX402\WpX402\Tests\TestCase;
 
 /**
  * Class ForHumansTest
@@ -206,7 +206,7 @@ class ForHumansTest extends TestCase
      */
     public function testEnqueueScriptsWhenDisabled(): void
     {
-        carbon_set_post_meta($this->post->ID, PaywallInterface::PAYWALL_ENABLED, self::UNCHECKED);
+        update_post_meta($this->post->ID, Post::META_KEY, self::UNCHECKED);
         $this->paywall->setPlugin($this->plugin);
         $this->goToPost();
         $this->invoke($this->paywall, 'enqueueScripts');
@@ -236,7 +236,7 @@ class ForHumansTest extends TestCase
      */
     public function testTheContentKeepsContentWhenDisabled(): void
     {
-        carbon_set_post_meta($this->post->ID, PaywallInterface::PAYWALL_ENABLED, self::UNCHECKED);
+        update_post_meta($this->post->ID, Post::META_KEY, self::UNCHECKED);
         $this->goToPost();
 
         $this->assertSame(self::FREE . self::PAID, $this->theContent(self::FREE . self::PAID));
@@ -312,7 +312,7 @@ class ForHumansTest extends TestCase
         $this->assertSame(self::PAID, $this->theContent(self::PAID));
 
         remove_all_filters('wp_x402_show_editor_notice');
-        carbon_set_post_meta($this->post->ID, PaywallInterface::PAYWALL_ENABLED, self::UNCHECKED);
+        update_post_meta($this->post->ID, Post::META_KEY, self::UNCHECKED);
         $this->assertSame(self::PAID, $this->theContent(self::PAID));
     }
 
@@ -359,7 +359,7 @@ class ForHumansTest extends TestCase
      */
     public function testTheContentInArchiveWhenDisabled(): void
     {
-        carbon_set_post_meta($this->post->ID, PaywallInterface::PAYWALL_ENABLED, self::UNCHECKED);
+        update_post_meta($this->post->ID, Post::META_KEY, self::UNCHECKED);
         $this->goToArchive();
 
         $this->assertSame(self::FREE . self::PAID, $this->theContent(self::FREE . self::PAID));
@@ -385,7 +385,7 @@ class ForHumansTest extends TestCase
         $free = 'The free part.';
         $this->assertSame($free, $this->invoke($this->paywall, 'getTheExcerpt', $free, $this->post));
 
-        carbon_set_post_meta($this->post->ID, PaywallInterface::PAYWALL_ENABLED, self::UNCHECKED);
+        update_post_meta($this->post->ID, Post::META_KEY, self::UNCHECKED);
         $this->post->post_content = self::FREE . self::PAID;
         $this->assertSame($whole, $this->invoke($this->paywall, 'getTheExcerpt', $whole, $this->post));
     }

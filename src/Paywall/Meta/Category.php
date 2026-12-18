@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Paywall\Meta;
 
-use WpX402\WpX402\Integration\CarbonFields\CarbonFields;
+use TheFrosty\WpUtilities\Plugin\AbstractContainerProvider;
+use TheFrosty\WpUtilities\PostMeta\Fields\Checkbox;
+use TheFrosty\WpUtilities\PostMeta\FieldsRegistrar;
+use TheFrosty\WpUtilities\PostMeta\TermMetaManager;
 use WpX402\WpX402\Paywall\Paywall;
+use function current_user_can;
 use function esc_attr__;
-use function esc_html;
 use function esc_html__;
 use function wp_doing_ajax;
 
@@ -15,29 +18,58 @@ use function wp_doing_ajax;
  * Class Category
  * @package WpX402\WpX402\Paywall\Meta
  */
-class Category extends CarbonFields
+class Category extends AbstractContainerProvider
 {
 
+    /**
+     * The fields' ID on the category forms, also their nonce's name and action.
+     */
+    public const string BOX_ID = 'x402';
+
     public const string COLUMN_HEADER = 'x402';
+
+    /**
+     * The "Remove Paywall from Category" meta key: the underscore keeps it protected.
+     */
+    public const string META_KEY = '_' . self::NAME;
+
     public const string NAME = 'remove_paywall';
+
+    public const string TAXONOMY = 'category';
 
     public function addHooks(): void
     {
-        parent::addHooks();
+        $this->addAction('init', [$this, 'registerFields']);
         $this->addFilter('manage_edit-category_columns', [$this, 'addColumnHeader']);
         $this->addFilter('manage_category_custom_column', [$this, 'addColumnStatus'], 10, 3);
         $this->addAction('admin_head-edit-tags.php', [$this, 'addStyles']);
     }
 
     /**
-     * Register our Category fields.
-     * @throws \Carbon_Fields\Exception\Incorrect_Syntax_Exception
+     * Register the "Remove Paywall from Category" meta (unchecked by default) on the category forms.
      */
     protected function registerFields(): void
     {
-        $this->termMetaContainer(esc_html('x402 Paywall Settings'))
-            ->where('term_taxonomy', '=', 'category')
-            ->add_fields($this->addFields());
+        FieldsRegistrar::add([
+            'auth_callback' => static fn(bool $allowed, string $meta_key, int $term_id): bool =>
+                current_user_can('edit_term', $term_id),
+            'default' => Checkbox::UNCHECKED,
+            'field' => Checkbox::class,
+            'id' => self::META_KEY,
+            'label' => esc_html__('Remove Paywall from Category', 'wp-x402'),
+            'show_in_rest' => true,
+            'single' => true,
+        ], self::TAXONOMY, TermMetaManager::OBJECT_TYPE);
+
+        $manager = new TermMetaManager(
+            self::BOX_ID,
+            esc_html__('x402 Paywall Settings', 'wp-x402'),
+            [],
+            self::TAXONOMY
+        );
+        $manager->addField(self::META_KEY);
+        $manager->setRequest();
+        $manager->addHooks();
     }
 
     /**
@@ -136,19 +168,5 @@ title="%s"></span>',
                 }
             </style>
             STYLE;
-    }
-
-    /**
-     * Get our fields array.
-     * @return \Carbon_Fields\Field\Field[]
-     */
-    private function addFields(): array
-    {
-        return [
-            $this->createCheckboxField(
-                self::NAME,
-                esc_html__('Remove Paywall from Category', 'wp-x402')
-            )->set_option_value('yes')->set_default_value('')->set_visible_in_rest_api(),
-        ];
     }
 }

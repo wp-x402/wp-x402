@@ -17,22 +17,22 @@ use WpX402\WpX402\Paywall\AbstractPaywall;
 use WpX402\WpX402\Paywall\Access;
 use WpX402\WpX402\Paywall\ForHumans;
 use WpX402\WpX402\Paywall\ForRestAndFeeds;
+use WpX402\WpX402\Paywall\Meta\Post;
 use WpX402\WpX402\Paywall\Paywall;
-use WpX402\WpX402\Paywall\PaywallInterface;
 use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\General;
 use WpX402\WpX402\Settings\Setting;
-use WpX402\WpX402\Tests\TestCase;
-use function carbon_set_post_meta;
 use function get_permalink;
 use function get_post;
 use function sprintf;
+use function update_post_meta;
 use function wp_delete_post;
 use function wp_delete_user;
 use function wp_insert_post;
 use function wp_insert_user;
 use function wp_set_current_user;
 use const ABSPATH;
+use WpX402\WpX402\Tests\TestCase;
 
 /**
  * Class ForRestAndFeedsTest
@@ -111,7 +111,7 @@ class ForRestAndFeedsTest extends TestCase
      */
     public function testRestPreparePostKeepsContentWhenDisabled(): void
     {
-        carbon_set_post_meta($this->post->ID, PaywallInterface::PAYWALL_ENABLED, self::UNCHECKED);
+        update_post_meta($this->post->ID, Post::META_KEY, self::UNCHECKED);
         $this->assertSame(self::CONTENT, $this->restPreparePost()->get_data()['content']['rendered']);
     }
 
@@ -172,7 +172,7 @@ class ForRestAndFeedsTest extends TestCase
      */
     public function testTheContentFeedKeepsContentWhenDisabled(): void
     {
-        carbon_set_post_meta($this->post->ID, PaywallInterface::PAYWALL_ENABLED, self::UNCHECKED);
+        update_post_meta($this->post->ID, Post::META_KEY, self::UNCHECKED);
         $GLOBALS['post'] = $this->post;
         $content = $this->invoke($this->paywall, 'theContentFeed', self::CONTENT);
         unset($GLOBALS['post']);
