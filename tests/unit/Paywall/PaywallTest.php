@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use WpX402\WpX402\Paywall\Meta\Category;
 use WpX402\WpX402\Paywall\Meta\Post;
 use WpX402\WpX402\Paywall\Paywall;
+use WpX402\WpX402\Paywall\PaywallMode;
 use WpX402\WpX402\Tests\TestCase;
 use function update_post_meta;
 use function update_term_meta;
@@ -23,13 +24,14 @@ use function wp_set_post_categories;
  * @package WpX402\WpX402\Tests\Paywall
  */
 #[CoversClass(Paywall::class)]
+#[CoversClass(PaywallMode::class)]
 class PaywallTest extends TestCase
 {
 
     private const string CHECKED = 'yes';
     private const string PAGE = 'page';
     private const string TAXONOMY = 'category';
-    private const string UNCHECKED = '';
+    private const string UNKNOWN = 'yes';
 
     private int $post_id = 0;
     private int $term_id = 0;
@@ -50,30 +52,33 @@ class PaywallTest extends TestCase
     }
 
     /**
-     * Post "Enable Paywall" value (null when never saved), category excluded, is paywalled.
+     * Post Paywall setting (null when never saved), category excluded, is paywalled.
      * @return array<string, array{string|null, bool, bool}>
      */
     public static function isPaywalledProvider(): array
     {
         return [
-            'enabled by default' => [null, false, true],
-            'never saved: checked by default' => [null, false, true],
-            'enabled' => [self::CHECKED, false, true],
-            'disabled' => [self::UNCHECKED, false, false],
-            'enabled, category excluded' => [self::CHECKED, true, false],
-            'disabled, category excluded' => [self::UNCHECKED, true, false],
+            'never saved: follows a paywalled category' => [null, false, true],
+            'never saved: follows a free category' => [null, true, false],
+            'follow, paywalled category' => [PaywallMode::Follow->value, false, true],
+            'follow, free category' => [PaywallMode::Follow->value, true, false],
+            'always, paywalled category' => [PaywallMode::Always->value, false, true],
+            'always, free category: the post wins' => [PaywallMode::Always->value, true, true],
+            'never, paywalled category: the post wins' => [PaywallMode::Never->value, false, false],
+            'never, free category' => [PaywallMode::Never->value, true, false],
+            'not a setting: follows' => [self::UNKNOWN, true, false],
         ];
     }
 
     /**
-     * Test isPaywalled() uses the post's "Enable Paywall" box and the category exclusion independently.
+     * Test isPaywalled(): "Always" and "Never" win over the categories, "Follow" (the default) uses them.
      */
     #[DataProvider('isPaywalledProvider')]
-    public function testIsPaywalled(?string $enabled, bool $excluded, bool $expected): void
+    public function testIsPaywalled(?string $mode, bool $excluded, bool $expected): void
     {
         $this->post_id = (int)wp_insert_post(['post_title' => __FUNCTION__, 'post_status' => 'publish']);
-        if ($enabled !== null) {
-            update_post_meta($this->post_id, Post::META_KEY, $enabled);
+        if ($mode !== null) {
+            update_post_meta($this->post_id, Post::META_KEY, $mode);
         }
 
         $term = wp_insert_term(__FUNCTION__, self::TAXONOMY);
@@ -109,11 +114,18 @@ class PaywallTest extends TestCase
     }
 
     /**
-     * Test isPaywallEnabled() without a post.
+     * Test getMode() reads the post's setting, and falls back to "Follow".
      */
-    public function testIsPaywallEnabledWithoutPost(): void
+    public function testGetMode(): void
     {
-        $this->assertFalse(Paywall::isPaywallEnabled(false));
+        $this->post_id = (int)wp_insert_post(['post_title' => __FUNCTION__, 'post_status' => 'publish']);
+        $this->assertSame(PaywallMode::Follow, Paywall::getMode($this->post_id));
+
+        update_post_meta($this->post_id, Post::META_KEY, PaywallMode::Always->value);
+        $this->assertSame(PaywallMode::Always, Paywall::getMode($this->post_id));
+
+        update_post_meta($this->post_id, Post::META_KEY, self::UNKNOWN);
+        $this->assertSame(PaywallMode::Follow, Paywall::getMode($this->post_id));
     }
 
     /**

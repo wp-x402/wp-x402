@@ -18,6 +18,7 @@ use WpX402\WpX402\Paywall\Access;
 use WpX402\WpX402\Paywall\ForHumans;
 use WpX402\WpX402\Paywall\ForRestAndFeeds;
 use WpX402\WpX402\Paywall\Meta\Post;
+use WpX402\WpX402\Paywall\PaywallMode;
 use WpX402\WpX402\Paywall\Paywall;
 use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\General;
@@ -54,7 +55,6 @@ class ForRestAndFeedsTest extends TestCase
     private const string CONTENT = '<p>The paid content.</p>';
     private const string EVM_WALLET = '0x209693Bc6afc0C5328bA36FaF03C514EF312287C';
     private const string EXCERPT = 'The free teaser.';
-    private const string UNCHECKED = '';
 
     private ForRestAndFeeds $paywall;
     private WP_Post $post;
@@ -111,7 +111,7 @@ class ForRestAndFeedsTest extends TestCase
      */
     public function testRestPreparePostKeepsContentWhenDisabled(): void
     {
-        update_post_meta($this->post->ID, Post::META_KEY, self::UNCHECKED);
+        update_post_meta($this->post->ID, Post::META_KEY, PaywallMode::Never->value);
         $this->assertSame(self::CONTENT, $this->restPreparePost()->get_data()['content']['rendered']);
     }
 
@@ -172,7 +172,7 @@ class ForRestAndFeedsTest extends TestCase
      */
     public function testTheContentFeedKeepsContentWhenDisabled(): void
     {
-        update_post_meta($this->post->ID, Post::META_KEY, self::UNCHECKED);
+        update_post_meta($this->post->ID, Post::META_KEY, PaywallMode::Never->value);
         $GLOBALS['post'] = $this->post;
         $content = $this->invoke($this->paywall, 'theContentFeed', self::CONTENT);
         unset($GLOBALS['post']);

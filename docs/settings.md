@@ -22,8 +22,12 @@ Paste the license key from your wp-x402.com purchase into **License Key** and sa
 
 ## What's paywalled
 
-- **Posts:** every post has a **Paywall** box with **Enable Paywall**, which is on by default.
-- **Categories:** to make a category's posts free, edit the category and tick **Remove Paywall from Category**.
+- **Posts:** every post has a **Paywall** setting in the editor's sidebar:
+  - **Follow its categories** (the default): paywalled, unless one of its categories is free.
+  - **Always paywall**: paywalled, even in a free category.
+  - **Never paywall**: free, even when its categories are paywalled.
+- **Categories:** to make a category's posts free, edit the category and tick **Remove Paywall from Category**. Posts
+  set to **Always paywall** stay paywalled.
 - **Pages and custom post types** aren't paywalled.
 - **Anyone who can edit a post** always sees it in full, so check the paywall in a private window. On a paywalled post they also see a notice above it: what visitors see and pay, or why the paywall is off for everyone (a wallet that isn't valid, or Mainnet without a license). Administrators get a link to these settings. Filter who sees it with `wp_x402_show_editor_notice`, and its HTML with `wp_x402_editor_notice_html`.
 - **The more tag:** a post shows everything before its *more* block, then the paywall.

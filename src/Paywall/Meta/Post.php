@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace WpX402\WpX402\Paywall\Meta;
 
 use TheFrosty\WpUtilities\Plugin\AbstractContainerProvider;
-use TheFrosty\WpUtilities\PostMeta\Fields\Checkbox;
+use TheFrosty\WpUtilities\PostMeta\Fields\Select;
 use TheFrosty\WpUtilities\PostMeta\FieldsRegistrar;
 use TheFrosty\WpUtilities\PostMeta\MetaBoxContext;
 use TheFrosty\WpUtilities\PostMeta\MetaBoxPriority;
@@ -13,6 +13,8 @@ use TheFrosty\WpUtilities\PostMeta\PostMetaManager;
 use TheFrosty\WpUtilities\WpAdmin\Models\OptionValueLabel;
 use TheFrosty\WpUtilities\WpAdmin\RestrictPostsInterface;
 use WpX402\WpX402\Paywall\PaywallInterface;
+use WpX402\WpX402\Paywall\PaywallMode;
+use function array_map;
 use function esc_html__;
 
 /**
@@ -28,11 +30,14 @@ class Post extends AbstractContainerProvider
     public const string BOX_ID = 'x402';
 
     /**
-     * The "Enable Paywall" meta key: the underscore keeps it out of the Custom Fields box.
+     * The posts list filter's value for posts never saved with a Paywall setting (RestrictManagePosts syntax).
      */
-    public const string META_KEY = '_' . PaywallInterface::PAYWALL_ENABLED;
+    public const string COMPARE_NOT_SET = 'COMPARE:NOT EXISTS:NULL';
 
-    protected const string DEFAULT_VALUE = Checkbox::DEFAULT_OPTION_VALUE;
+    /**
+     * The Paywall setting's meta key (a PaywallMode value): the underscore keeps it out of the Custom Fields box.
+     */
+    public const string META_KEY = '_' . PaywallInterface::PAYWALL_MODE;
 
     public function addHooks(): void
     {
@@ -72,9 +77,14 @@ class Post extends AbstractContainerProvider
     {
         if ($post_type === PaywallInterface::POST_TYPE) {
             $options[self::META_KEY] = [
-                new OptionValueLabel(self::DEFAULT_VALUE, 'Enabled'),
-                new OptionValueLabel('COMPARE:=:', 'Disabled'),
-                new OptionValueLabel('COMPARE:NOT EXISTS:NULL', 'Not Set'),
+                ...array_map(
+                    static fn(PaywallMode $mode): OptionValueLabel => new OptionValueLabel(
+                        $mode->value,
+                        $mode->label()
+                    ),
+                    PaywallMode::cases()
+                ),
+                new OptionValueLabel(self::COMPARE_NOT_SET, esc_html__('Not set (follows its categories)', 'wp-x402')),
             ];
         }
 
@@ -82,16 +92,17 @@ class Post extends AbstractContainerProvider
     }
 
     /**
-     * Register the "Enable Paywall" meta (checked by default) and its box in the post editor's sidebar.
+     * Register the Paywall setting ("Follow its categories" by default) and its box in the post editor's sidebar.
      */
     protected function registerFields(): void
     {
         // A protected key (it starts with "_"): wp-utilities adds an auth_callback checking edit_post.
         FieldsRegistrar::add([
-            'default' => self::DEFAULT_VALUE,
-            'field' => Checkbox::class,
+            'default' => PaywallMode::Follow->value,
+            'field' => Select::class,
             'id' => self::META_KEY,
-            'label' => esc_html__('Enable Paywall', 'wp-x402'),
+            'label' => esc_html__('Paywall', 'wp-x402'),
+            'options' => PaywallMode::options(),
             'show_in_rest' => true,
             'single' => true,
         ], PaywallInterface::POST_TYPE);

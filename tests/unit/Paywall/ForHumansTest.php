@@ -23,6 +23,7 @@ use WpX402\WpX402\Paywall\Access;
 use WpX402\WpX402\Paywall\Entitlement;
 use WpX402\WpX402\Paywall\ForHumans;
 use WpX402\WpX402\Paywall\Meta\Post;
+use WpX402\WpX402\Paywall\PaywallMode;
 use WpX402\WpX402\Paywall\Paywall;
 use WpX402\WpX402\Paywall\SetupProblem;
 use WpX402\WpX402\ServiceProvider;
@@ -85,7 +86,6 @@ class ForHumansTest extends TestCase
      * @var int[]
      */
     private array $user_ids = [];
-    private const string UNCHECKED = '';
 
     private ForHumans $paywall;
     private WP_Post $post;
@@ -206,7 +206,7 @@ class ForHumansTest extends TestCase
      */
     public function testEnqueueScriptsWhenDisabled(): void
     {
-        update_post_meta($this->post->ID, Post::META_KEY, self::UNCHECKED);
+        update_post_meta($this->post->ID, Post::META_KEY, PaywallMode::Never->value);
         $this->paywall->setPlugin($this->plugin);
         $this->goToPost();
         $this->invoke($this->paywall, 'enqueueScripts');
@@ -236,7 +236,7 @@ class ForHumansTest extends TestCase
      */
     public function testTheContentKeepsContentWhenDisabled(): void
     {
-        update_post_meta($this->post->ID, Post::META_KEY, self::UNCHECKED);
+        update_post_meta($this->post->ID, Post::META_KEY, PaywallMode::Never->value);
         $this->goToPost();
 
         $this->assertSame(self::FREE . self::PAID, $this->theContent(self::FREE . self::PAID));
@@ -312,7 +312,7 @@ class ForHumansTest extends TestCase
         $this->assertSame(self::PAID, $this->theContent(self::PAID));
 
         remove_all_filters('wp_x402_show_editor_notice');
-        update_post_meta($this->post->ID, Post::META_KEY, self::UNCHECKED);
+        update_post_meta($this->post->ID, Post::META_KEY, PaywallMode::Never->value);
         $this->assertSame(self::PAID, $this->theContent(self::PAID));
     }
 
@@ -359,7 +359,7 @@ class ForHumansTest extends TestCase
      */
     public function testTheContentInArchiveWhenDisabled(): void
     {
-        update_post_meta($this->post->ID, Post::META_KEY, self::UNCHECKED);
+        update_post_meta($this->post->ID, Post::META_KEY, PaywallMode::Never->value);
         $this->goToArchive();
 
         $this->assertSame(self::FREE . self::PAID, $this->theContent(self::FREE . self::PAID));
@@ -385,7 +385,7 @@ class ForHumansTest extends TestCase
         $free = 'The free part.';
         $this->assertSame($free, $this->invoke($this->paywall, 'getTheExcerpt', $free, $this->post));
 
-        update_post_meta($this->post->ID, Post::META_KEY, self::UNCHECKED);
+        update_post_meta($this->post->ID, Post::META_KEY, PaywallMode::Never->value);
         $this->post->post_content = self::FREE . self::PAID;
         $this->assertSame($whole, $this->invoke($this->paywall, 'getTheExcerpt', $whole, $this->post));
     }
