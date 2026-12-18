@@ -263,7 +263,7 @@ class ForBots extends AbstractPaywall
             return false;
         }
 
-        foreach (array_keys(Bots::getAgents() ?? []) as $agent) {
+        foreach (array_keys(Bots::getAgents()) as $agent) {
             if (stripos($user_agent, (string)$agent) !== false) {
                 return true;
             }

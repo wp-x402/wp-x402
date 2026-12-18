@@ -13,6 +13,7 @@ use Dwnload\WpSettingsApi\WpSettingsApi;
 use TheFrosty\WpUtilities\Plugin\AbstractContainerProvider;
 use WpX402\WpX402\Api\Bots;
 use function array_keys;
+use function esc_html;
 use function esc_html__;
 
 /**
@@ -99,9 +100,9 @@ class Misc extends AbstractContainerProvider
         $agents = Bots::getAgents();
         $html .= '<ul style="list-style-type: disc;">';
         foreach (array_keys($agents) as $agent) {
-            $html .= "<li>$agent</li>";
+            $html .= '<li>' . esc_html((string)$agent) . '</li>';
         }
-        $html .= '<ul>';
+        $html .= '</ul>';
 
         return $html;
     }
