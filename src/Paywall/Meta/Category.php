@@ -51,8 +51,7 @@ class Category extends AbstractContainerProvider
     protected function registerFields(): void
     {
         FieldsRegistrar::add([
-            'auth_callback' => static fn(bool $allowed, string $meta_key, int $term_id): bool =>
-                current_user_can('edit_term', $term_id),
+            'auth_callback' => static fn(bool $allowed, string $key, int $id): bool => current_user_can('edit_term', $id),
             'default' => Checkbox::UNCHECKED,
             'field' => Checkbox::class,
             'id' => self::META_KEY,
