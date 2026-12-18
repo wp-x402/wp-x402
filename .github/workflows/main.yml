@@ -133,7 +133,7 @@ jobs:
 
       - name: Setup PHP ${{ matrix.php-version }} and WordPress ${{ matrix.wp-version }}
         id: ci-setup
-        uses: thefrosty/wp-utilities-dev/actions/ci-setup@feature/ci-setup-wp-tests
+        uses: thefrosty/wp-utilities-dev/actions/ci-setup@main
         with:
           db-host: 127.0.0.1:${{ job.services.mysql.ports['3306'] }}
           db-name: ${{ env.WORDPRESS_DB_NAME }}
