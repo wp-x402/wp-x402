@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace WpX402\WpX402\Tests\Paywall\Meta;
 
 use PHPUnit\Framework\Attributes\CoversClass;
-use TheFrosty\WpUtilities\PostMeta\Fields\Checkbox;
+use TheFrosty\WpUtilities\PostMeta\Fields\Select;
+use TheFrosty\WpUtilities\PostMeta\FieldsRegistrar;
 use TheFrosty\WpUtilities\PostMeta\MetaBoxContext;
 use TheFrosty\WpUtilities\PostMeta\MetaBoxPriority;
+use TheFrosty\WpUtilities\WpAdmin\Models\OptionValueLabel;
 use TheFrosty\WpUtilities\WpAdmin\RestrictPostsInterface;
 use WpX402\WpX402\Paywall\Meta\Post;
 use WpX402\WpX402\Paywall\PaywallInterface;
+use WpX402\WpX402\Paywall\PaywallMode;
 use WpX402\WpX402\Tests\TestCase;
 use function apply_filters;
+use function array_map;
 use function do_action;
 use function get_post;
 use function get_post_meta;
@@ -25,6 +29,7 @@ use function wp_insert_post;
  * @package WpX402\WpX402\Tests\Paywall\Meta
  */
 #[CoversClass(Post::class)]
+#[CoversClass(PaywallMode::class)]
 class PostTest extends TestCase
 {
 
@@ -48,15 +53,22 @@ class PostTest extends TestCase
     }
 
     /**
-     * Test the "Enable Paywall" meta is registered on posts, and checked until a post saves otherwise.
+     * Test the Paywall setting is registered on posts, as a select following the categories by default.
      */
     public function testRegistersTheMetaCheckedByDefault(): void
     {
         $this->assertTrue(registered_meta_key_exists('post', Post::META_KEY, PaywallInterface::POST_TYPE));
-        $this->assertSame('_paywall_enabled', Post::META_KEY, 'The key Carbon Fields saved under.');
+        $this->assertSame('_paywall', Post::META_KEY);
 
         $this->post_id = (int)wp_insert_post(['post_title' => __FUNCTION__, 'post_status' => 'publish']);
-        $this->assertSame(Checkbox::DEFAULT_OPTION_VALUE, get_post_meta($this->post_id, Post::META_KEY, true));
+        $this->assertSame(PaywallMode::Follow->value, get_post_meta($this->post_id, Post::META_KEY, true));
+
+        $field = FieldsRegistrar::get(Post::META_KEY, PaywallInterface::POST_TYPE);
+        $this->assertInstanceOf(Select::class, $field);
+        $this->assertSame(
+            ['follow' => 'Follow its categories', 'always' => 'Always paywall', 'never' => 'Never paywall'],
+            $field->getOptions()
+        );
     }
 
     /**
@@ -85,7 +97,10 @@ class PostTest extends TestCase
         $values = apply_filters(RestrictPostsInterface::TAG_FILTER_META_VALUES, [], PaywallInterface::POST_TYPE);
 
         $this->assertArrayHasKey(Post::META_KEY, $keys);
-        $this->assertArrayHasKey(Post::META_KEY, $values);
+        $this->assertSame(
+            ['always', 'follow', 'never', Post::COMPARE_NOT_SET],
+            array_map(static fn(OptionValueLabel $option): string => $option->getValue(), $values[Post::META_KEY])
+        );
         $this->assertSame([], apply_filters(RestrictPostsInterface::TAG_FILTER_META_KEYS, [], 'page'));
     }
 }

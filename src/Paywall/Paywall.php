@@ -6,11 +6,12 @@ namespace WpX402\WpX402\Paywall;
 
 use WpX402\WpX402\Paywall\Meta\Category;
 use WpX402\WpX402\Paywall\Meta\Post;
-use function filter_var;
 use function get_post_meta;
 use function get_post_type;
 use function get_term_meta;
+use function filter_var;
 use function get_the_category;
+use function is_string;
 use const FILTER_VALIDATE_BOOL;
 
 /**
@@ -46,9 +47,9 @@ class Paywall
     }
 
     /**
-     * Should the given post be paywalled? It must be a post (only posts have the paywall settings), its
-     * "Enable Paywall" box must be checked (it is by default), and none of its categories may have
-     * "Remove Paywall from Category" checked.
+     * Should the given post be paywalled? It must be a post (only posts have the paywall settings). Then its Paywall
+     * setting decides: "Always" and "Never" win over its categories, and "Follow its categories" (the default)
+     * paywalls it unless one of them has "Remove Paywall from Category" checked.
      * @param int|false $post_id
      * @return bool
      */
@@ -58,32 +59,23 @@ class Paywall
             return false;
         }
 
-        return self::isPaywallEnabled($post_id) &&
-            !self::areCategoriesExcludedFromPaywall(get_the_category($post_id));
+        return match (self::getMode($post_id)) {
+            PaywallMode::Always => true,
+            PaywallMode::Never => false,
+            PaywallMode::Follow => !self::areCategoriesExcludedFromPaywall(get_the_category($post_id)),
+        };
     }
 
     /**
-     * Check if paywall is enabled for given post.
-     * @param int|false $post_id
-     * @return bool
-     */
-    public static function isPaywallEnabled(int|false $post_id): bool
-    {
-        if ($post_id === false) {
-            return false;
-        }
-
-        return self::isPaywallEnabledForObject($post_id);
-    }
-
-    /**
-     * Check if paywall is enabled for given object id.
+     * The post's Paywall setting. Registered with "follow" as its default ({@see Post::registerFields()}), so an
+     * unsaved post follows its categories, as does anything that isn't a setting.
      * @param int $post_id
-     * @return bool
+     * @return PaywallMode
      */
-    private static function isPaywallEnabledForObject(int $post_id): bool
+    public static function getMode(int $post_id): PaywallMode
     {
-        // Registered with "yes" as its default ({@see Post::registerFields()}), so an unsaved post is paywalled.
-        return (bool)filter_var(get_post_meta($post_id, Post::META_KEY, true), FILTER_VALIDATE_BOOL);
+        $mode = get_post_meta($post_id, Post::META_KEY, true);
+
+        return PaywallMode::tryFrom(is_string($mode) ? $mode : '') ?? PaywallMode::Follow;
     }
 }
