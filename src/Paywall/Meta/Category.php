@@ -9,6 +9,7 @@ use TheFrosty\WpUtilities\PostMeta\Fields\Checkbox;
 use TheFrosty\WpUtilities\PostMeta\FieldsRegistrar;
 use TheFrosty\WpUtilities\PostMeta\TermMetaManager;
 use WpX402\WpX402\Paywall\Paywall;
+use WpX402\WpX402\Paywall\PaywallInterface;
 use function esc_attr__;
 use function esc_html__;
 use function wp_doing_ajax;
@@ -28,11 +29,10 @@ class Category extends AbstractContainerProvider
     public const string COLUMN_HEADER = 'x402';
 
     /**
-     * The "Remove Paywall from Category" meta key: the underscore keeps it protected.
+     * The "Remove Paywall from Category" meta key: the underscore keeps it protected. The same key as the post's
+     * Paywall setting, which can't clash: term meta and post meta are separate.
      */
-    public const string META_KEY = '_' . self::NAME;
-
-    public const string NAME = 'remove_paywall';
+    public const string META_KEY = '_' . PaywallInterface::PAYWALL_MODE;
 
     public const string TAXONOMY = 'category';
 

@@ -54,7 +54,7 @@ class CategoryTest extends TestCase
     public function testRegistersTheMetaUncheckedByDefault(): void
     {
         $this->assertTrue(registered_meta_key_exists('term', Category::META_KEY, Category::TAXONOMY));
-        $this->assertSame('_remove_paywall', Category::META_KEY, 'The key Carbon Fields saved under.');
+        $this->assertSame('_x402', Category::META_KEY);
         $this->assertSame(Checkbox::UNCHECKED, get_term_meta($this->term_id, Category::META_KEY, true));
     }
 
