@@ -78,6 +78,8 @@ jobs:
 
   run-phpstan:
     name: Run PHPStan
+    # Off until PHPStan moves to a shared action in thefrosty/wp-utilities-dev. `composer phpstan` still runs locally.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
