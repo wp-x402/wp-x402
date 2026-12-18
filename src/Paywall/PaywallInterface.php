@@ -12,6 +12,6 @@ interface PaywallInterface
 {
     public const int DEFAULT_ACCESS_HOURS = 24;
     public const float DEFAULT_PRICE = 0.01;
-    public const string PAYWALL_MODE = 'paywall';
+    public const string PAYWALL_MODE = 'x402';
     public const string POST_TYPE = 'post';
 }

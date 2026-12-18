@@ -58,7 +58,7 @@ class PostTest extends TestCase
     public function testRegistersTheMetaCheckedByDefault(): void
     {
         $this->assertTrue(registered_meta_key_exists('post', Post::META_KEY, PaywallInterface::POST_TYPE));
-        $this->assertSame('_paywall', Post::META_KEY);
+        $this->assertSame('_x402', Post::META_KEY);
 
         $this->post_id = (int)wp_insert_post(['post_title' => __FUNCTION__, 'post_status' => 'publish']);
         $this->assertSame(PaywallMode::Follow->value, get_post_meta($this->post_id, Post::META_KEY, true));
