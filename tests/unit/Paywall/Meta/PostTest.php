@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WpX402\WpX402\Tests\Paywall\Meta;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use TheFrosty\WpUtilities\PostMeta\Fields\Select;
 use TheFrosty\WpUtilities\PostMeta\FieldsRegistrar;
 use TheFrosty\WpUtilities\PostMeta\MetaBoxContext;
@@ -14,6 +15,7 @@ use TheFrosty\WpUtilities\WpAdmin\RestrictPostsInterface;
 use WpX402\WpX402\Paywall\Meta\Post;
 use WpX402\WpX402\Paywall\PaywallInterface;
 use WpX402\WpX402\Paywall\PaywallMode;
+use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Tests\TestCase;
 use function apply_filters;
 use function array_map;
@@ -30,6 +32,7 @@ use function wp_insert_post;
  */
 #[CoversClass(Post::class)]
 #[CoversClass(PaywallMode::class)]
+#[UsesClass(ServiceProvider::class)]
 class PostTest extends TestCase
 {
 
