@@ -7,11 +7,12 @@ namespace WpX402\WpX402\Paywall\Meta;
 use TheFrosty\WpUtilities\Plugin\AbstractContainerProvider;
 use TheFrosty\WpUtilities\PostMeta\Fields\Checkbox;
 use TheFrosty\WpUtilities\PostMeta\FieldsRegistrar;
+use TheFrosty\WpUtilities\PostMeta\MetaBoxContext;
+use TheFrosty\WpUtilities\PostMeta\MetaBoxPriority;
 use TheFrosty\WpUtilities\PostMeta\PostMetaManager;
 use TheFrosty\WpUtilities\WpAdmin\Models\OptionValueLabel;
 use TheFrosty\WpUtilities\WpAdmin\RestrictPostsInterface;
 use WpX402\WpX402\Paywall\PaywallInterface;
-use function current_user_can;
 use function esc_html__;
 
 /**
@@ -22,16 +23,9 @@ class Post extends AbstractContainerProvider
 {
 
     /**
-     * The meta box goes low in the post editor's sidebar.
-     */
-    public const string BOX_CONTEXT = 'side';
-
-    /**
      * The meta box's ID, also its nonce's name and action.
      */
     public const string BOX_ID = 'x402';
-
-    public const string BOX_PRIORITY = 'low';
 
     /**
      * The "Enable Paywall" meta key: the underscore keeps it out of the Custom Fields box.
@@ -92,9 +86,8 @@ class Post extends AbstractContainerProvider
      */
     protected function registerFields(): void
     {
-        $can_edit = static fn(bool $allowed, string $key, int $id): bool => current_user_can('edit_post', $id);
+        // A protected key (it starts with "_"): wp-utilities adds an auth_callback checking edit_post.
         FieldsRegistrar::add([
-            'auth_callback' => $can_edit,
             'default' => self::DEFAULT_VALUE,
             'field' => Checkbox::class,
             'id' => self::META_KEY,
@@ -108,11 +101,10 @@ class Post extends AbstractContainerProvider
             esc_html__('x402 Paywall Settings', 'wp-x402'),
             [],
             PaywallInterface::POST_TYPE,
-            self::BOX_CONTEXT,
-            self::BOX_PRIORITY
+            MetaBoxContext::SIDE,
+            MetaBoxPriority::LOW
         );
         $manager->addField(self::META_KEY, PaywallInterface::POST_TYPE);
-        $manager->setRequest();
         $manager->addHooks();
     }
 }

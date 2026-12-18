@@ -9,7 +9,6 @@ use TheFrosty\WpUtilities\PostMeta\Fields\Checkbox;
 use TheFrosty\WpUtilities\PostMeta\FieldsRegistrar;
 use TheFrosty\WpUtilities\PostMeta\TermMetaManager;
 use WpX402\WpX402\Paywall\Paywall;
-use function current_user_can;
 use function esc_attr__;
 use function esc_html__;
 use function wp_doing_ajax;
@@ -50,9 +49,8 @@ class Category extends AbstractContainerProvider
      */
     protected function registerFields(): void
     {
-        $can_edit = static fn(bool $allowed, string $key, int $id): bool => current_user_can('edit_term', $id);
+        // A protected key (it starts with "_"): wp-utilities adds an auth_callback checking edit_term.
         FieldsRegistrar::add([
-            'auth_callback' => $can_edit,
             'default' => Checkbox::UNCHECKED,
             'field' => Checkbox::class,
             'id' => self::META_KEY,
@@ -68,7 +66,6 @@ class Category extends AbstractContainerProvider
             self::TAXONOMY
         );
         $manager->addField(self::META_KEY);
-        $manager->setRequest();
         $manager->addHooks();
     }
 

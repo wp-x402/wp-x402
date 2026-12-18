@@ -6,6 +6,8 @@ namespace WpX402\WpX402\Tests\Paywall\Meta;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use TheFrosty\WpUtilities\PostMeta\Fields\Checkbox;
+use TheFrosty\WpUtilities\PostMeta\MetaBoxContext;
+use TheFrosty\WpUtilities\PostMeta\MetaBoxPriority;
 use TheFrosty\WpUtilities\WpAdmin\RestrictPostsInterface;
 use WpX402\WpX402\Paywall\Meta\Post;
 use WpX402\WpX402\Paywall\PaywallInterface;
@@ -68,9 +70,8 @@ class PostTest extends TestCase
 
         do_action('add_meta_boxes_' . PaywallInterface::POST_TYPE, get_post($this->post_id));
 
-        $this->assertIsArray(
-            $wp_meta_boxes[PaywallInterface::POST_TYPE][Post::BOX_CONTEXT][Post::BOX_PRIORITY][Post::BOX_ID] ?? null
-        );
+        $boxes = $wp_meta_boxes[PaywallInterface::POST_TYPE][MetaBoxContext::SIDE->value] ?? [];
+        $this->assertIsArray($boxes[MetaBoxPriority::LOW->value][Post::BOX_ID] ?? null);
     }
 
     /**
