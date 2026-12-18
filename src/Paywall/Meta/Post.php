@@ -11,7 +11,6 @@ use TheFrosty\WpUtilities\PostMeta\PostMetaManager;
 use TheFrosty\WpUtilities\WpAdmin\Models\OptionValueLabel;
 use TheFrosty\WpUtilities\WpAdmin\RestrictPostsInterface;
 use WpX402\WpX402\Paywall\PaywallInterface;
-use function array_filter;
 use function current_user_can;
 use function esc_html__;
 
@@ -47,7 +46,6 @@ class Post extends AbstractContainerProvider
         $this->addFilter(RestrictPostsInterface::TAG_FILTER_ADVANCED_SEARCH, '__return_false');
         $this->addFilter(RestrictPostsInterface::TAG_FILTER_META_KEYS, [$this, 'filterKeys'], 10, 2);
         $this->addFilter(RestrictPostsInterface::TAG_FILTER_META_VALUES, [$this, 'filterValues'], 10, 2);
-        $this->addFilter(RestrictPostsInterface::TAG_FILTER_SCRIPT_DEPENDENCIES, [$this, 'filterDependencies']);
     }
 
     /**
@@ -87,16 +85,6 @@ class Post extends AbstractContainerProvider
         }
 
         return $options;
-    }
-
-    /**
-     * Remove 'select2' as a dependency.
-     * @param array $dependencies
-     * @return array
-     */
-    protected function filterDependencies(array $dependencies): array
-    {
-        return array_filter($dependencies, static fn(string $value): bool => $value !== 'select2');
     }
 
     /**
