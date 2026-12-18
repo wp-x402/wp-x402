@@ -11,8 +11,6 @@ use Dwnload\WpSettingsApi\Settings\FieldTypes;
 use Dwnload\WpSettingsApi\Settings\SectionManager;
 use Dwnload\WpSettingsApi\WpSettingsApi;
 use TheFrosty\WpUtilities\Plugin\AbstractContainerProvider;
-use WpX402\WpX402\Api\Bots;
-use function array_keys;
 use function esc_html__;
 
 /**
@@ -81,28 +79,5 @@ class Misc extends AbstractContainerProvider
                 SettingField::SECTION_ID => $settings_section_id,
             ])
         );
-    }
-
-    /**
-     * Build a value for the "agents" HTML setting.
-     * @return string
-     */
-    private function getDefault(): string
-    {
-        global $pagenow;
-        static $html = '';
-
-        if ($pagenow !== 'options-general.php' || $html !== '') {
-            return $html;
-        }
-
-        $agents = Bots::getAgents();
-        $html .= '<ul style="list-style-type: disc;">';
-        foreach (array_keys($agents) as $agent) {
-            $html .= "<li>$agent</li>";
-        }
-        $html .= '<ul>';
-
-        return $html;
     }
 }
