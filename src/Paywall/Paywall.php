@@ -84,7 +84,6 @@ class Paywall
     private static function isPaywallEnabledForObject(int $post_id): bool
     {
         // Registered with "yes" as its default ({@see Post::registerFields()}), so an unsaved post is paywalled.
-        $paywall_enabled = get_post_meta($post_id, Post::META_KEY, true);
-        return (bool)filter_var($paywall_enabled, FILTER_VALIDATE_BOOL);
+        return (bool)filter_var(get_post_meta($post_id, Post::META_KEY, true), FILTER_VALIDATE_BOOL);
     }
 }
