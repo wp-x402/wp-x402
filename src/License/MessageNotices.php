@@ -21,6 +21,7 @@ use function printf;
 use function sprintf;
 use function TheFrosty\WpUtilities\exitOrThrow;
 use function TheFrosty\WpUtilities\getRequest;
+use function wp_add_inline_style;
 use function wp_die;
 use function wp_get_referer;
 use function wp_nonce_field;
@@ -40,7 +41,12 @@ class MessageNotices extends AbstractHookProvider
     public const string ARG_ID = 'message';
     public const string ARG_PAGE = 'page';
     public const string CAPABILITY = 'manage_options';
+    public const string CLASS_NAME = 'wp-x402-message';
     public const string NONCE = 'wp_x402_dismiss_message';
+    public const string STYLE_HANDLE = 'common';
+    public const string STYLES = '.wp-x402-message{align-items:center;display:flex;flex-wrap:wrap;gap:0 1rem}' .
+        '.wp-x402-message>p{flex:1 1 20rem;min-width:0}' .
+        '.wp-x402-message>form{margin:.5em 0 .5em auto}';
 
     /**
      * Add class hooks.
@@ -50,6 +56,7 @@ class MessageNotices extends AbstractHookProvider
         $this->addAction('admin_notices', [$this, 'render']);
         $this->addAction(ActionHookName::SETTINGS_STICKY_ADMIN_NOTICE, [$this, 'renderOnSettings']);
         $this->addAction('admin_post_' . self::ACTION, [$this, 'dismiss']);
+        $this->addAction('admin_enqueue_scripts', [$this, 'addInlineStyles']);
     }
 
     /**
@@ -57,16 +64,12 @@ class MessageNotices extends AbstractHookProvider
      */
     protected function render(): void
     {
-        if (!Setting::showMessages() || !current_user_can(self::CAPABILITY) || $this->isSettingsPage()) {
-            return;
-        }
-
-        foreach (Messages::toShow() as $message) {
+        foreach ($this->getNoticeMessages() as $message) {
             printf(
-                '<div class="notice notice-%1$s"><p><strong>%2$s</strong> %3$s%4$s</p>' .
+                '<div class="notice notice-%1$s %12$s"><p><strong>%2$s</strong> %3$s%4$s</p>' .
                 '<form method="post" action="%5$s"><input type="hidden" name="action" value="%6$s">' .
-                '<input type="hidden" name="%7$s" value="%8$d">%9$s<p><button type="submit" class="button" ' .
-                'aria-label="%10$s">%11$s</button></p></form></div>',
+                '<input type="hidden" name="%7$s" value="%8$d">%9$s<button type="submit" class="button" ' .
+                'aria-label="%10$s">%11$s</button></form></div>',
                 $message->level === Message::LEVEL_WARNING ? 'warning' : 'info',
                 esc_html(self::getTitle($message)),
                 esc_html($message->body),
@@ -81,9 +84,23 @@ class MessageNotices extends AbstractHookProvider
                     __('Dismiss "%s"', 'wp-x402'),
                     $message->title
                 )),
-                esc_html__('Dismiss', 'wp-x402')
+                esc_html__('Dismiss', 'wp-x402'),
+                self::CLASS_NAME
             );
         }
+    }
+
+    /**
+     * Lay out each notice as a row: the message, then its Dismiss button on the right, under the message on narrow
+     * screens. Added to core's admin stylesheet, so there's no file to load, and only when the screen shows one.
+     */
+    protected function addInlineStyles(): void
+    {
+        if ($this->getNoticeMessages() === []) {
+            return;
+        }
+
+        wp_add_inline_style(self::STYLE_HANDLE, self::STYLES);
     }
 
     /**
@@ -182,5 +199,19 @@ class MessageNotices extends AbstractHookProvider
     private function isSettingsPage(): bool
     {
         return getRequest()->query->getString(self::ARG_PAGE) === $this->getPlugin()->getSlug();
+    }
+
+    /**
+     * The messages to show as notices on this screen: none on the plugin's settings page (it shows them itself), for
+     * someone who can't manage options, or when the site doesn't show them across wp-admin.
+     * @return Message[]
+     */
+    private function getNoticeMessages(): array
+    {
+        if (!Setting::showMessages() || !current_user_can(self::CAPABILITY) || $this->isSettingsPage()) {
+            return [];
+        }
+
+        return Messages::toShow();
     }
 }

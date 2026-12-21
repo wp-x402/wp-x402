@@ -29,6 +29,7 @@ use function json_decode;
 use function ob_get_clean;
 use function ob_start;
 use function wp_set_current_user;
+use function wp_styles;
 use const JSON_THROW_ON_ERROR;
 
 /**
@@ -152,6 +153,20 @@ class MessagesTest extends TestCase
         $this->assertStringContainsString('Read more about Heads up', $html);
         $this->assertStringContainsString('aria-label="Dismiss &quot;Heads up&quot;"', $html);
         $this->assertStringContainsString('name="' . MessageNotices::ARG_ID . '" value="5"', $html);
+        $this->assertStringContainsString('notice-warning ' . MessageNotices::CLASS_NAME . '"', $html);
+
+        $this->invoke($notices, 'addInlineStyles');
+        $inline = (array)wp_styles()->get_data(MessageNotices::STYLE_HANDLE, 'after');
+        $this->assertContains(MessageNotices::STYLES, $inline);
+        wp_styles()->add_data(MessageNotices::STYLE_HANDLE, 'after', []);
+
+        // Nothing to show: no styles.
+        Messages::dismiss(5);
+        $this->invoke($notices, 'addInlineStyles');
+        $this->assertNotContains(
+            MessageNotices::STYLES,
+            (array)wp_styles()->get_data(MessageNotices::STYLE_HANDLE, 'after')
+        );
 
         wp_set_current_user(0);
         $this->assertSame('', $this->render($notices));
