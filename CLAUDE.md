@@ -94,8 +94,8 @@ The plugin integrates with WordPress through:
 
 ### External Dependencies
 
-- `symfony/http-foundation` - HTTP request/response handling
-- `thefrosty/wp-utilities` - Common WordPress utilities, including the post and category paywall settings (`PostMeta`)
+- `thefrosty/wp-utilities` - Common WordPress utilities, including the post and category paywall settings (`PostMeta`).
+  It brings `symfony/http-foundation` (HTTP request/response handling), so don't require that directly.
 
 ## Accessibility
 
