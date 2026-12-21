@@ -10,12 +10,17 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use WpX402\WpX402\License\Answer;
 use WpX402\WpX402\License\Client;
 use WpX402\WpX402\License\License as LicenseState;
+use WpX402\WpX402\License\PaidRequests;
 use WpX402\WpX402\License\Status;
+use WpX402\WpX402\License\UsageNotice;
 use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\License;
 use WpX402\WpX402\Tests\TestCase;
 use function get_settings_errors;
+use function has_action;
 use function json_decode;
+use function wp_kses_post;
+use function wp_styles;
 use const ABSPATH;
 
 /**
@@ -26,6 +31,8 @@ use const ABSPATH;
 #[UsesClass(Answer::class)]
 #[UsesClass(Client::class)]
 #[UsesClass(LicenseState::class)]
+#[UsesClass(PaidRequests::class)]
+#[UsesClass(UsageNotice::class)]
 #[UsesClass(ServiceProvider::class)]
 class LicenseTest extends TestCase
 {
@@ -62,6 +69,61 @@ class LicenseTest extends TestCase
         $wp_settings_errors = [];
         LicenseState::clear();
         parent::tearDown();
+    }
+
+    /**
+     * Test the status shows a badge with the state in words, and for an active license when it renews and its paid
+     * requests, with a badge at the limit and once payments pause. It survives wp_kses_post(), as the field prints it.
+     */
+    public function testStatusHtml(): void
+    {
+        $none = License::getStatusHtml();
+        $this->assertStringContainsString('wp-x402-badge--neutral">No license</span>', $none);
+        $this->assertStringContainsString('Enter your license key', $none);
+
+        LicenseState::save(self::NEW_KEY, new Answer(Status::Expired));
+        $this->assertStringContainsString('wp-x402-badge--error">Expired</span>', License::getStatusHtml());
+        $this->assertStringNotContainsString('Renews', License::getStatusHtml());
+
+        $resets = '2099-01-01T00:00:00+00:00';
+        LicenseState::save(
+            self::NEW_KEY,
+            new Answer(
+                Status::Valid,
+                '2099-12-17T00:00:00+00:00',
+                1,
+                1,
+                new PaidRequests(10, 3000, 3600, false, 60, $resets)
+            )
+        );
+        $active = License::getStatusHtml();
+        $this->assertStringContainsString('wp-x402-badge--success">Active</span>', $active);
+        $this->assertStringContainsString('Renews or expires <strong>', $active);
+        $this->assertStringContainsString('10 of 3,000 paid requests this month', $active);
+        $this->assertStringNotContainsString('wp-x402-badge--warning', $active);
+        $this->assertSame($active, wp_kses_post($active));
+
+        LicenseState::save(self::NEW_KEY, new Answer(Status::Valid, null, 1, 1, new PaidRequests(3100, 3000, 3600)));
+        $this->assertStringContainsString('wp-x402-badge--warning">At the limit</span>', License::getStatusHtml());
+
+        LicenseState::savePaused($resets);
+        $this->assertStringContainsString('wp-x402-badge--error">Payments paused</span>', License::getStatusHtml());
+    }
+
+    /**
+     * Test the badges' styles are added on the plugin's settings page only.
+     */
+    public function testAddInlineStyles(): void
+    {
+        $this->settings->setPlugin($this->plugin);
+        $this->settings->addHooks();
+        $this->assertNotFalse(has_action('admin_enqueue_scripts'));
+
+        $this->invoke($this->settings, 'addInlineStyles', 'index.php');
+        $this->assertNotContains(License::STYLES, (array)wp_styles()->get_data(License::STYLE_HANDLE, 'after'));
+
+        $this->invoke($this->settings, 'addInlineStyles', 'settings_page_' . $this->plugin->getSlug());
+        $this->assertContains(License::STYLES, (array)wp_styles()->get_data(License::STYLE_HANDLE, 'after'));
     }
 
     /**

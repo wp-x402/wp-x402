@@ -4,11 +4,11 @@ The settings live in **Settings → x402 Settings** in the WordPress admin.
 
 ## License
 
-Paste the license key from your wp-x402.com purchase into **License Key** and save. The plugin activates the key for this site with the store, which counts it against your plan's site limit, and checks it again once a day.
+Paste the license key from your wp-x402.com purchase into **License Key** and save. The plugin activates the key for this site with the store, which counts it against your plan's site limit, and checks it again once a day. **Status**, under the key, shows the license's state as a badge (Active, Expired, Disabled, Not found, No sites left, Not active, or No license) with what it means, when it renews or expires, and this month's paid requests.
 
 **On Mainnet, the paywall is off while the license isn't valid, and posts are free to read.** That covers a key that's missing, expired, disabled or out of sites. To move a license to another site, remove the key here first: that frees the site.
 
-**Paid requests.** Each plan includes a number of paid requests (settled payments) a month, counted across every site on the license. Under **License Key**, the settings show this month's count against the limit and the date it resets, as of the last daily check. From the limit, every wp-admin screen shows administrators a note; payments keep working up to 120% of it. Past that, payments pause until the count resets: the paywall still shows, but visitors and bots can't pay, and administrators see a warning with a link to upgrade on wp-x402.com. A payment the API refuses for this answers the client 429 with a `Retry-After` until the reset, and the site shows the warning straight away, before its next daily check.
+**Paid requests.** Each plan includes a number of paid requests (settled payments) a month, counted across every site on the license. **Status** shows this month's count against the limit and the date it resets, as of the last daily check, with an **At the limit** or **Payments paused** badge when one applies. From the limit, every wp-admin screen shows administrators a note; payments keep working up to 120% of it. Past that, payments pause until the count resets: the paywall still shows, but visitors and bots can't pay, and administrators see a warning with a link to upgrade on wp-x402.com. A payment the API refuses for this answers the client 429 with a `Retry-After` until the reset, and the site shows the warning straight away, before its next daily check.
 
 **Testnet needs no license.** Any site can try the plugin on Testnet: the API serves it as a trial, limited to a number of requests an hour per server, and answers 429 past that. A valid license lifts the limit on Testnet too.
 
