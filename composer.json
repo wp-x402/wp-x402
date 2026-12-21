@@ -26,7 +26,7 @@
   "require": {
     "php": "^8.4",
     "ext-intl": "*",
-    "dwnload/wp-settings-api": "^4.2",
+    "dwnload/wp-settings-api": "^4.3",
     "php-di/php-di": "^7.1",
     "raphaelcangucu/multicoin-address-validator": "^1.3",
     "thefrosty/wp-utilities": "^4.8.1",
