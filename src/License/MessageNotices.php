@@ -56,7 +56,7 @@ class MessageNotices extends AbstractHookProvider
         $this->addAction('admin_notices', [$this, 'render']);
         $this->addAction(ActionHookName::SETTINGS_STICKY_ADMIN_NOTICE, [$this, 'renderOnSettings']);
         $this->addAction('admin_post_' . self::ACTION, [$this, 'dismiss']);
-        $this->addAction('admin_enqueue_scripts', [$this, 'addStyles']);
+        $this->addAction('admin_enqueue_scripts', [$this, 'addInlineStyles']);
     }
 
     /**
@@ -64,11 +64,7 @@ class MessageNotices extends AbstractHookProvider
      */
     protected function render(): void
     {
-        if (!Setting::showMessages() || !current_user_can(self::CAPABILITY) || $this->isSettingsPage()) {
-            return;
-        }
-
-        foreach (Messages::toShow() as $message) {
+        foreach ($this->getNoticeMessages() as $message) {
             printf(
                 '<div class="notice notice-%1$s %12$s"><p><strong>%2$s</strong> %3$s%4$s</p>' .
                 '<form method="post" action="%5$s"><input type="hidden" name="action" value="%6$s">' .
@@ -96,10 +92,14 @@ class MessageNotices extends AbstractHookProvider
 
     /**
      * Lay out each notice as a row: the message, then its Dismiss button on the right, under the message on narrow
-     * screens. Added to core's admin stylesheet, so there's no file to load.
+     * screens. Added to core's admin stylesheet, so there's no file to load, and only when the screen shows one.
      */
-    protected function addStyles(): void
+    protected function addInlineStyles(): void
     {
+        if ($this->getNoticeMessages() === []) {
+            return;
+        }
+
         wp_add_inline_style(self::STYLE_HANDLE, self::STYLES);
     }
 
@@ -199,5 +199,19 @@ class MessageNotices extends AbstractHookProvider
     private function isSettingsPage(): bool
     {
         return getRequest()->query->getString(self::ARG_PAGE) === $this->getPlugin()->getSlug();
+    }
+
+    /**
+     * The messages to show as notices on this screen: none on the plugin's settings page (it shows them itself), for
+     * someone who can't manage options, or when the site doesn't show them across wp-admin.
+     * @return Message[]
+     */
+    private function getNoticeMessages(): array
+    {
+        if (!Setting::showMessages() || !current_user_can(self::CAPABILITY) || $this->isSettingsPage()) {
+            return [];
+        }
+
+        return Messages::toShow();
     }
 }
