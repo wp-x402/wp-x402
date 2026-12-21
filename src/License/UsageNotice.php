@@ -79,13 +79,14 @@ class UsageNotice extends AbstractHookProvider
             $paidRequests === null ||
             !current_user_can(self::CAPABILITY) ||
             !License::isValid() ||
-            (!$paidRequests->blocked && !$paidRequests->isAtLimit())
+            (!$paidRequests->isBlocked() && !$paidRequests->isAtLimit())
         ) {
             return;
         }
 
+        $blocked = $paidRequests->isBlocked();
         $resets = self::getResets($paidRequests);
-        $message = $paidRequests->blocked ?
+        $message = $blocked ?
             __('wp-x402: payments are paused on this site.', 'wp-x402') . ' ' . sprintf(
                 /* translators: %s: The date the count resets. */
                 __('The paywall shows but can\'t take payments until the count resets on %s.', 'wp-x402'),
@@ -100,7 +101,7 @@ class UsageNotice extends AbstractHookProvider
 
         printf(
             '<div class="notice notice-%1$s"><p>%2$s <a href="%3$s">%4$s</a></p></div>',
-            $paidRequests->blocked ? 'warning' : 'info',
+            $blocked ? 'warning' : 'info',
             esc_html($message),
             esc_url(self::ACCOUNT_URL),
             esc_html__('Upgrade your plan on your wp-x402.com account', 'wp-x402')

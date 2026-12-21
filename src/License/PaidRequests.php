@@ -79,12 +79,28 @@ readonly class PaidRequests
     }
 
     /**
-     * The share of the limit used, rounded down, or null without a limit.
+     * The share of the limit used, rounded down, or null without a limit. A limit of 0 is all used.
      * @return int|null
      */
     public function getPercent(): ?int
     {
-        return $this->limit === null || $this->limit <= 0 ? null : intdiv($this->used * self::PERCENT, $this->limit);
+        return match (true) {
+            $this->limit === null => null,
+            $this->limit <= 0 => self::PERCENT,
+            default => intdiv($this->used * self::PERCENT, $this->limit),
+        };
+    }
+
+    /**
+     * Are payments paused now? A pause ends when the count resets, even before the next check says so.
+     * @param DateTimeImmutable|null $now
+     * @return bool
+     */
+    public function isBlocked(?DateTimeImmutable $now = null): bool
+    {
+        $resets = $this->getResets();
+
+        return $this->blocked && ($resets === null || $resets > ($now ?? new DateTimeImmutable()));
     }
 
     /**
