@@ -26,6 +26,7 @@ class Client
     public const string ACTION_DEACTIVATE = 'license_deactivate';
     public const string API_URL = 'https://wp-x402.com/api/x402';
     public const string FIELD_ACTION = 'wp_x402';
+    public const string FIELD_MESSAGES_AFTER = 'messages_after';
     public const string FIELD_URL = 'url';
     public const string FILTER_API_URL = 'wp_x402_license_api_url';
     public const int TIMEOUT = 10;
@@ -43,11 +44,16 @@ class Client
     /**
      * Check a license for this site.
      * @param string $key
+     * @param int|null $messagesAfter The newest message ID the site has, to get newer messages; null for none.
      * @return Answer|null Null when the store couldn't answer.
      */
-    public function check(string $key): ?Answer
+    public function check(string $key, ?int $messagesAfter = null): ?Answer
     {
-        return $this->request(self::ACTION_CHECK, $key);
+        return $this->request(
+            self::ACTION_CHECK,
+            $key,
+            $messagesAfter === null ? [] : [self::FIELD_MESSAGES_AFTER => $messagesAfter]
+        );
     }
 
     /**
@@ -64,13 +70,16 @@ class Client
      * Send a license request for this site.
      * @param string $action
      * @param string $key
+     * @param array<string, int|string> $fields More fields for the request's body.
      * @return Answer|null
      */
-    private function request(string $action, string $key): ?Answer
+    private function request(string $action, string $key, array $fields = []): ?Answer
     {
         $url = (string)apply_filters(self::FILTER_API_URL, self::API_URL);
         $response = wp_remote_post($url, [
-            'body' => (string)wp_json_encode([self::FIELD_ACTION => $action, self::FIELD_URL => home_url()]),
+            'body' => (string)wp_json_encode(
+                [self::FIELD_ACTION => $action, self::FIELD_URL => home_url()] + $fields
+            ),
             'headers' => [
                 'Authorization' => sprintf('Bearer %s', $key),
                 'Content-Type' => 'application/json',

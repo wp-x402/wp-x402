@@ -7,6 +7,9 @@ namespace WpX402\WpX402\License;
 use JsonException;
 use WP_Error;
 use WP_Http;
+use function array_filter;
+use function array_map;
+use function array_values;
 use function is_array;
 use function is_int;
 use function is_string;
@@ -23,6 +26,7 @@ readonly class Answer
 {
 
     public const string KEY_EXPIRES = 'expires';
+    public const string KEY_MESSAGES = 'messages';
     public const string KEY_PAID_REQUESTS = 'paid_requests';
     public const string KEY_SITE_COUNT = 'site_count';
     public const string KEY_SITE_LIMIT = 'site_limit';
@@ -35,6 +39,7 @@ readonly class Answer
      * @param int|null $siteLimit
      * @param int|null $siteCount
      * @param PaidRequests|null $paidRequests The month's paid requests, on a valid check.
+     * @param Message[] $messages Messages from wp-x402.com, on a valid check that asked for them.
      */
     public function __construct(
         public Status $status,
@@ -42,6 +47,7 @@ readonly class Answer
         public ?int $siteLimit = null,
         public ?int $siteCount = null,
         public ?PaidRequests $paidRequests = null,
+        public array $messages = [],
     ) {
     }
 
@@ -78,7 +84,10 @@ readonly class Answer
             is_string($body[self::KEY_EXPIRES] ?? null) ? $body[self::KEY_EXPIRES] : null,
             is_int($body[self::KEY_SITE_LIMIT] ?? null) ? $body[self::KEY_SITE_LIMIT] : null,
             is_int($body[self::KEY_SITE_COUNT] ?? null) ? $body[self::KEY_SITE_COUNT] : null,
-            PaidRequests::fromArray($body[self::KEY_PAID_REQUESTS] ?? null)
+            PaidRequests::fromArray($body[self::KEY_PAID_REQUESTS] ?? null),
+            is_array($body[self::KEY_MESSAGES] ?? null) ?
+                array_values(array_filter(array_map(Message::fromArray(...), $body[self::KEY_MESSAGES]))) :
+                []
         );
     }
 }
