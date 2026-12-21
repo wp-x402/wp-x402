@@ -95,6 +95,10 @@ class MessagesTest extends TestCase
         $this->assertTrue(Messages::dismiss(1));
         $this->assertFalse(Messages::dismiss(99));
         $this->assertSame([2], array_map(static fn(Message $message): int => $message->id, Messages::toShow($now)));
+
+        Messages::add([], [2]);
+        $this->assertSame([], Messages::toShow($now));
+        $this->assertSame(4, Messages::getLastId());
     }
 
     /**
@@ -109,6 +113,7 @@ class MessagesTest extends TestCase
                 [Message::KEY_ID => 7, Message::KEY_TITLE => 'News', Message::KEY_BODY => 'A release.'],
                 ['not' => 'a message'],
             ],
+            Answer::KEY_MESSAGES_ENDED => [3, 'x'],
         ]);
 
         $this->invoke(new Cron(), 'check');

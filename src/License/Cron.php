@@ -72,7 +72,7 @@ class Cron extends AbstractHookProvider
 
         License::save($key, $answer);
         if ($showMessages) {
-            Messages::add($answer->messages);
+            Messages::add($answer->messages, $answer->messagesEnded);
         }
     }
 }

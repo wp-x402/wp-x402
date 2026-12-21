@@ -44,12 +44,13 @@ class Messages
     }
 
     /**
-     * Add the messages a check brought, keeping the newest MAX.
+     * Add the messages a check brought, keeping the newest MAX, and drop those wp-x402.com ended.
      * @param Message[] $messages
+     * @param int[] $ended IDs of ended messages.
      */
-    public static function add(array $messages): void
+    public static function add(array $messages, array $ended = []): void
     {
-        if ($messages === []) {
+        if ($messages === [] && $ended === []) {
             return;
         }
 
@@ -58,12 +59,19 @@ class Messages
         foreach ([...self::all(), ...$messages] as $message) {
             $known[$message->id] = $message;
         }
+        foreach ($ended as $id) {
+            unset($known[$id]);
+        }
         usort($known, static fn(Message $a, Message $b): int => $b->id <=> $a->id);
         $kept = array_slice($known, 0, self::MAX);
         $ids = array_map(static fn(Message $message): int => $message->id, $kept);
 
         $option[self::KEY_MESSAGES] = array_map(static fn(Message $message): array => $message->toArray(), $kept);
-        $option[self::KEY_LAST] = max(self::getLastId(), ...$ids);
+        $option[self::KEY_LAST] = max([
+            self::getLastId(),
+            ...$ids,
+            ...array_map(static fn(Message $message): int => $message->id, $messages),
+        ]);
         $option[self::KEY_DISMISSED] = array_values(
             array_filter(self::getDismissed(), static fn(int $id): bool => in_array($id, $ids, true))
         );

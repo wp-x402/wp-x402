@@ -27,6 +27,7 @@ readonly class Answer
 
     public const string KEY_EXPIRES = 'expires';
     public const string KEY_MESSAGES = 'messages';
+    public const string KEY_MESSAGES_ENDED = 'messages_ended';
     public const string KEY_PAID_REQUESTS = 'paid_requests';
     public const string KEY_SITE_COUNT = 'site_count';
     public const string KEY_SITE_LIMIT = 'site_limit';
@@ -40,6 +41,7 @@ readonly class Answer
      * @param int|null $siteCount
      * @param PaidRequests|null $paidRequests The month's paid requests, on a valid check.
      * @param Message[] $messages Messages from wp-x402.com, on a valid check that asked for them.
+     * @param int[] $messagesEnded IDs of messages the site may have that wp-x402.com ended.
      */
     public function __construct(
         public Status $status,
@@ -48,6 +50,7 @@ readonly class Answer
         public ?int $siteCount = null,
         public ?PaidRequests $paidRequests = null,
         public array $messages = [],
+        public array $messagesEnded = [],
     ) {
     }
 
@@ -87,6 +90,9 @@ readonly class Answer
             PaidRequests::fromArray($body[self::KEY_PAID_REQUESTS] ?? null),
             is_array($body[self::KEY_MESSAGES] ?? null) ?
                 array_values(array_filter(array_map(Message::fromArray(...), $body[self::KEY_MESSAGES]))) :
+                [],
+            is_array($body[self::KEY_MESSAGES_ENDED] ?? null) ?
+                array_values(array_filter($body[self::KEY_MESSAGES_ENDED], is_int(...))) :
                 []
         );
     }
