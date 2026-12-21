@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WpX402\WpX402\License;
 
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
+use WP_Http;
 use WpX402\WpX402\Settings\Setting;
 use function __;
 use function admin_url;
@@ -99,7 +100,7 @@ class MessageNotices extends AbstractHookProvider
     protected function dismiss(): void
     {
         if (!current_user_can(self::CAPABILITY)) {
-            wp_die(esc_html__('You can\'t dismiss wp-x402 messages.', 'wp-x402'), '', ['response' => 403]);
+            wp_die(esc_html__('You can\'t dismiss wp-x402 messages.', 'wp-x402'), '', ['response' => WP_Http::FORBIDDEN]);
         }
         check_admin_referer(self::NONCE);
 
