@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace WpX402\WpX402\License;
 
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
-use WpX402\WpX402\Settings\Setting;
 use function time;
 use function wp_clear_scheduled_hook;
 use function wp_next_scheduled;
@@ -51,8 +50,8 @@ class Cron extends AbstractHookProvider
     }
 
     /**
-     * Ask the store about the saved key and save its answer, with any new messages from wp-x402.com when the site
-     * shows them. A failed request leaves the license as it was.
+     * Ask the store about the saved key and save its answer, with any new messages from wp-x402.com (the settings
+     * page always shows them). A failed request leaves the license as it was.
      */
     protected function check(): void
     {
@@ -61,18 +60,12 @@ class Cron extends AbstractHookProvider
             return;
         }
 
-        $showMessages = Setting::showMessages();
-        if (!$showMessages) {
-            Messages::clear();
-        }
-        $answer = new Client()->check($key, $showMessages ? Messages::getLastId() : null);
+        $answer = new Client()->check($key, Messages::getLastId());
         if ($answer === null) {
             return;
         }
 
         License::save($key, $answer);
-        if ($showMessages) {
-            Messages::add($answer->messages, $answer->messagesEnded);
-        }
+        Messages::add($answer->messages, $answer->messagesEnded);
     }
 }

@@ -73,11 +73,11 @@ class Misc extends AbstractContainerProvider
         $field_manager->addField(
             new SettingField([
                 SettingField::NAME => self::MESSAGES,
-                SettingField::LABEL => esc_html__('Show messages from wp-x402', 'wp-x402'),
+                SettingField::LABEL => esc_html__('Show messages from wp-x402 across wp-admin', 'wp-x402'),
                 SettingField::DESC => esc_html__(
-                    'Check this to show administrators news and notices from wp-x402.com, such as releases.',
+                    'News and notices from wp-x402.com, such as releases, always show on this page.',
                     'wp-x402'
-                ) . ' ' . esc_html__('They come with the daily license check, which sends nothing more.', 'wp-x402'),
+                ) . ' ' . esc_html__('Check this to show them to administrators on every wp-admin screen.', 'wp-x402'),
                 SettingField::DEFAULT => 'off',
                 SettingField::TYPE => FieldTypes::FIELD_TYPE_CHECKBOX,
                 SettingField::SECTION_ID => $settings_section_id,

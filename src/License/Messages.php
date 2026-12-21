@@ -95,6 +95,16 @@ class Messages
     }
 
     /**
+     * The messages that haven't expired, dismissed or not, newest first: the plugin's settings page always shows them.
+     * @param DateTimeImmutable|null $now
+     * @return Message[]
+     */
+    public static function current(?DateTimeImmutable $now = null): array
+    {
+        return array_values(array_filter(self::all(), static fn(Message $message): bool => !$message->isExpired($now)));
+    }
+
+    /**
      * Dismiss a message on this site.
      * @param int $id
      * @return bool Whether it was a message the site has.
