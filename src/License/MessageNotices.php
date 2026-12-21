@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\License;
 
+use Dwnload\WpSettingsApi\ActionHookName;
+use Dwnload\WpSettingsApi\WpSettingsApi;
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use WP_Http;
 use WpX402\WpX402\Settings\Setting;
@@ -26,7 +28,9 @@ use function wp_safe_redirect;
 
 /**
  * Shows administrators the messages from wp-x402.com, as wp-admin notices, when the site chose to show them. Each
- * has a Dismiss button, a plain form, so it works without JavaScript.
+ * has a Dismiss button, a plain form, so it works without JavaScript. The plugin's own settings page always shows the
+ * current messages, dismissed ones too, in WpSettingsApi's notice area by the Save button, and not at the top as well.
+ * The settings page is this plugin's only: WpSettingsApi fires the hook on every settings page built with it.
  * @package WpX402\WpX402\License
  */
 class MessageNotices extends AbstractHookProvider
@@ -34,6 +38,7 @@ class MessageNotices extends AbstractHookProvider
 
     public const string ACTION = 'wp_x402_dismiss_message';
     public const string ARG_ID = 'message';
+    public const string ARG_PAGE = 'page';
     public const string CAPABILITY = 'manage_options';
     public const string NONCE = 'wp_x402_dismiss_message';
 
@@ -43,6 +48,7 @@ class MessageNotices extends AbstractHookProvider
     public function addHooks(): void
     {
         $this->addAction('admin_notices', [$this, 'render']);
+        $this->addAction(ActionHookName::SETTINGS_STICKY_ADMIN_NOTICE, [$this, 'renderOnSettings']);
         $this->addAction('admin_post_' . self::ACTION, [$this, 'dismiss']);
     }
 
@@ -51,7 +57,7 @@ class MessageNotices extends AbstractHookProvider
      */
     protected function render(): void
     {
-        if (!Setting::showMessages() || !current_user_can(self::CAPABILITY)) {
+        if (!Setting::showMessages() || !current_user_can(self::CAPABILITY) || $this->isSettingsPage()) {
             return;
         }
 
@@ -68,17 +74,7 @@ class MessageNotices extends AbstractHookProvider
                     $message->title
                 )),
                 esc_html($message->body),
-                $message->url === '' ?
-                    '' :
-                    sprintf(
-                        ' <a href="%1$s">%2$s</a>',
-                        esc_url($message->url),
-                        esc_html(sprintf(
-                            /* translators: %s: The message's title. */
-                            __('Read more about %s', 'wp-x402'),
-                            $message->title
-                        ))
-                    ),
+                self::getLink($message),
                 esc_url(admin_url('admin-post.php')),
                 self::ACTION,
                 self::ARG_ID,
@@ -95,12 +91,56 @@ class MessageNotices extends AbstractHookProvider
     }
 
     /**
+     * Show every current message on this plugin's settings page, dismissed ones too, without a Dismiss button.
+     * @param WpSettingsApi $wpSettingsApi The settings page's instance, to tell this plugin's page from others.
+     */
+    protected function renderOnSettings(WpSettingsApi $wpSettingsApi): void
+    {
+        if (
+            !$wpSettingsApi->isCurrentMenuSlug($this->getPlugin()->getSlug()) ||
+            !Setting::showMessages() ||
+            !current_user_can(self::CAPABILITY)
+        ) {
+            return;
+        }
+
+        $messages = Messages::current();
+        if ($messages === []) {
+            return;
+        }
+
+        printf(
+            '<section class="wp-x402-messages" aria-labelledby="wp-x402-messages-title"><h2 ' .
+            'id="wp-x402-messages-title" class="screen-reader-text">%s</h2>',
+            esc_html__('Messages from wp-x402', 'wp-x402')
+        );
+        foreach ($messages as $message) {
+            printf(
+                '<div class="notice notice-%1$s inline"><p><strong>%2$s</strong> %3$s%4$s</p></div>',
+                $message->level === Message::LEVEL_WARNING ? 'warning' : 'info',
+                esc_html(sprintf(
+                    /* translators: %s: The message's title. */
+                    __('wp-x402: %s', 'wp-x402'),
+                    $message->title
+                )),
+                esc_html($message->body),
+                self::getLink($message)
+            );
+        }
+        echo '</section>';
+    }
+
+    /**
      * Dismiss a message on this site, and go back.
      */
     protected function dismiss(): void
     {
         if (!current_user_can(self::CAPABILITY)) {
-            wp_die(esc_html__('You can\'t dismiss wp-x402 messages.', 'wp-x402'), '', ['response' => WP_Http::FORBIDDEN]);
+            wp_die(
+                esc_html__('You can\'t dismiss wp-x402 messages.', 'wp-x402'),
+                '',
+                ['response' => WP_Http::FORBIDDEN]
+            );
         }
         check_admin_referer(self::NONCE);
 
@@ -108,5 +148,34 @@ class MessageNotices extends AbstractHookProvider
         $referer = wp_get_referer();
         wp_safe_redirect($referer === false ? admin_url() : $referer);
         exitOrThrow();
+    }
+
+    /**
+     * The message's "Read more" link, or ''.
+     * @param Message $message
+     * @return string
+     */
+    private static function getLink(Message $message): string
+    {
+        return $message->url === '' ?
+            '' :
+            sprintf(
+                ' <a href="%1$s">%2$s</a>',
+                esc_url($message->url),
+                esc_html(sprintf(
+                    /* translators: %s: The message's title. */
+                    __('Read more about %s', 'wp-x402'),
+                    $message->title
+                ))
+            );
+    }
+
+    /**
+     * Is this the plugin's settings page? Its notices are shown by renderOnSettings() there.
+     * @return bool
+     */
+    private function isSettingsPage(): bool
+    {
+        return getRequest()->query->getString(self::ARG_PAGE) === $this->getPlugin()->getSlug();
     }
 }

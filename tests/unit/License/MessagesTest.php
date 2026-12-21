@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace WpX402\WpX402\Tests\License;
 
 use DateTimeImmutable;
+use Dwnload\WpSettingsApi\ActionHookName;
+use Dwnload\WpSettingsApi\SettingsApiFactory;
+use Dwnload\WpSettingsApi\WpSettingsApi;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use WpX402\WpX402\License\Answer;
@@ -16,6 +19,7 @@ use WpX402\WpX402\License\MessageNotices;
 use WpX402\WpX402\License\Messages;
 use WpX402\WpX402\License\PaidRequests;
 use WpX402\WpX402\License\Status;
+use WpX402\WpX402\Settings\Factory;
 use WpX402\WpX402\Settings\Misc;
 use WpX402\WpX402\Settings\Setting;
 use WpX402\WpX402\Tests\TestCase;
@@ -37,6 +41,7 @@ use const JSON_THROW_ON_ERROR;
 #[UsesClass(Answer::class)]
 #[UsesClass(Client::class)]
 #[UsesClass(Cron::class)]
+#[UsesClass(Factory::class)]
 #[UsesClass(License::class)]
 #[UsesClass(PaidRequests::class)]
 #[UsesClass(Setting::class)]
@@ -137,6 +142,7 @@ class MessagesTest extends TestCase
     public function testRender(): void
     {
         $notices = new MessageNotices();
+        $notices->setPlugin($this->plugin);
         $notices->addHooks();
         $this->assertNotFalse(has_action('admin_post_' . MessageNotices::ACTION));
         Messages::add([new Message(5, 'Heads up', 'Maintenance.', Message::LEVEL_WARNING, 'https://wp-x402.com/a/')]);
@@ -154,6 +160,64 @@ class MessagesTest extends TestCase
 
         wp_set_current_user(0);
         $this->assertSame('', $this->render($notices));
+    }
+
+    /**
+     * Test this plugin's settings page always shows the current messages, dismissed ones too, once, in the notice
+     * area by the Save button; another plugin's settings page doesn't.
+     */
+    public function testRenderOnSettings(): void
+    {
+        $notices = new MessageNotices();
+        $notices->setPlugin($this->plugin);
+        $notices->addHooks();
+        $this->assertNotFalse(has_action(ActionHookName::SETTINGS_STICKY_ADMIN_NOTICE));
+        $this->setMiscSettings([Misc::MESSAGES => 'on']);
+        wp_set_current_user(1);
+        Messages::add([
+            new Message(5, 'Heads up', 'Maintenance.', Message::LEVEL_WARNING),
+            new Message(6, 'Over', 'Ended.', expires: '2020-01-01T00:00:00+00:00'),
+        ]);
+        Messages::dismiss(5);
+
+        $ours = new WpSettingsApi(Factory::getPluginSettings($this->plugin));
+        $html = $this->renderOnSettings($notices, $ours);
+        $this->assertStringContainsString('<strong>wp-x402: Heads up</strong> Maintenance.', $html);
+        $this->assertStringContainsString('notice-warning inline', $html);
+        $this->assertStringContainsString('aria-labelledby="wp-x402-messages-title"', $html);
+        $this->assertStringNotContainsString('Over', $html);
+        $this->assertStringNotContainsString('Dismiss', $html);
+
+        $theirs = new WpSettingsApi(SettingsApiFactory::create([
+            'domain' => 'another-plugin',
+            'file' => __FILE__,
+            'menu-slug' => 'another-plugin',
+            'menu-title' => 'Another',
+            'page-title' => 'Another',
+            'prefix' => 'another_',
+            'version' => '1.0.0',
+        ]));
+        $this->assertSame('', $this->renderOnSettings($notices, $theirs));
+
+        Messages::add([new Message(7, 'News', 'A release.')]);
+        $_GET[MessageNotices::ARG_PAGE] = $this->plugin->getSlug();
+        $this->assertSame('', $this->render($notices));
+        unset($_GET[MessageNotices::ARG_PAGE]);
+        $this->assertStringContainsString('News', $this->render($notices));
+    }
+
+    /**
+     * Run renderOnSettings().
+     * @param MessageNotices $notices
+     * @param WpSettingsApi $wpSettingsApi
+     * @return string
+     */
+    private function renderOnSettings(MessageNotices $notices, WpSettingsApi $wpSettingsApi): string
+    {
+        ob_start();
+        $this->invoke($notices, 'renderOnSettings', $wpSettingsApi);
+
+        return (string)ob_get_clean();
     }
 
     /**
