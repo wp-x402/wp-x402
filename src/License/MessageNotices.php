@@ -27,9 +27,9 @@ use function wp_nonce_field;
 use function wp_safe_redirect;
 
 /**
- * Shows administrators the messages from wp-x402.com, as wp-admin notices, when the site chose to show them. Each
- * has a Dismiss button, a plain form, so it works without JavaScript. The plugin's own settings page always shows the
- * current messages, dismissed ones too, in WpSettingsApi's notice area by the Save button, and not at the top as well.
+ * Shows administrators the messages from wp-x402.com. The plugin's own settings page always shows the current ones,
+ * dismissed ones too, in WpSettingsApi's notice area by the Save button. Across the rest of wp-admin they show as
+ * notices when the site chose that, each with a Dismiss button (a plain form, so it works without JavaScript).
  * The settings page is this plugin's only: WpSettingsApi fires the hook on every settings page built with it.
  * @package WpX402\WpX402\License
  */
@@ -53,7 +53,7 @@ class MessageNotices extends AbstractHookProvider
     }
 
     /**
-     * Show each message.
+     * Show each message across wp-admin, when the site chose that (not on the settings page, which has its own).
      */
     protected function render(): void
     {
@@ -92,11 +92,7 @@ class MessageNotices extends AbstractHookProvider
      */
     protected function renderOnSettings(WpSettingsApi $wpSettingsApi): void
     {
-        if (
-            !$wpSettingsApi->isCurrentMenuSlug($this->getPlugin()->getSlug()) ||
-            !Setting::showMessages() ||
-            !current_user_can(self::CAPABILITY)
-        ) {
+        if (!$wpSettingsApi->isCurrentMenuSlug($this->getPlugin()->getSlug()) || !current_user_can(self::CAPABILITY)) {
             return;
         }
 

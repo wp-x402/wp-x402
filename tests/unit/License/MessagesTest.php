@@ -107,7 +107,7 @@ class MessagesTest extends TestCase
     }
 
     /**
-     * Test the daily check asks for newer messages only when the site shows them, and saves them.
+     * Test the daily check always asks for newer messages and saves them, whatever the notices setting.
      */
     public function testCron(): void
     {
@@ -123,17 +123,12 @@ class MessagesTest extends TestCase
 
         $this->invoke(new Cron(), 'check');
         $body = json_decode($this->requests[0]['args']['body'], true, flags: JSON_THROW_ON_ERROR);
-        $this->assertArrayNotHasKey(Client::FIELD_MESSAGES_AFTER, $body);
-
-        $this->setMiscSettings([Misc::MESSAGES => 'on']);
-        $this->invoke(new Cron(), 'check');
-        $body = json_decode($this->requests[1]['args']['body'], true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame(0, $body[Client::FIELD_MESSAGES_AFTER]);
         $this->assertSame(7, Messages::getLastId());
 
-        $this->setMiscSettings([Misc::MESSAGES => 'off']);
         $this->invoke(new Cron(), 'check');
-        $this->assertSame(0, Messages::getLastId());
+        $body = json_decode($this->requests[1]['args']['body'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(7, $body[Client::FIELD_MESSAGES_AFTER]);
     }
 
     /**
@@ -163,8 +158,8 @@ class MessagesTest extends TestCase
     }
 
     /**
-     * Test this plugin's settings page always shows the current messages, dismissed ones too, once, in the notice
-     * area by the Save button; another plugin's settings page doesn't.
+     * Test this plugin's settings page always shows the current messages, dismissed ones too and with the notices
+     * setting off, once, in the notice area by the Save button; another plugin's settings page doesn't.
      */
     public function testRenderOnSettings(): void
     {
@@ -172,7 +167,6 @@ class MessagesTest extends TestCase
         $notices->setPlugin($this->plugin);
         $notices->addHooks();
         $this->assertNotFalse(has_action(ActionHookName::SETTINGS_STICKY_ADMIN_NOTICE));
-        $this->setMiscSettings([Misc::MESSAGES => 'on']);
         wp_set_current_user(1);
         Messages::add([
             new Message(5, 'Heads up', 'Maintenance.', Message::LEVEL_WARNING),
@@ -200,6 +194,7 @@ class MessagesTest extends TestCase
         $this->assertSame('', $this->renderOnSettings($notices, $theirs));
 
         Messages::add([new Message(7, 'News', 'A release.')]);
+        $this->setMiscSettings([Misc::MESSAGES => 'on']);
         $_GET[MessageNotices::ARG_PAGE] = $this->plugin->getSlug();
         $this->assertSame('', $this->render($notices));
         unset($_GET[MessageNotices::ARG_PAGE]);

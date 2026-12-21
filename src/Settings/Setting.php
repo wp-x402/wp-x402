@@ -31,7 +31,7 @@ class Setting
     }
 
     /**
-     * Should the site show messages from wp-x402.com, brought by the daily license check?
+     * Should messages from wp-x402.com show as notices across wp-admin? The plugin's settings page always shows them.
      * @return bool
      */
     public static function showMessages(): bool
