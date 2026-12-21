@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Tests\License;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use WpX402\WpX402\License\Answer;
@@ -64,6 +65,10 @@ class UsageNoticeTest extends TestCase
             UsageNotice::describe(new PaidRequests(12))
         );
         $this->assertNull(new PaidRequests(12)->getPercent());
+        $this->assertSame(PaidRequests::PERCENT, new PaidRequests(0, 0)->getPercent());
+        $paused = new PaidRequests(3700, 3000, 3600, true, null, self::RESETS);
+        $this->assertTrue($paused->isBlocked(new DateTimeImmutable('2026-12-31')));
+        $this->assertFalse($paused->isBlocked(new DateTimeImmutable('2027-01-02')));
         $this->assertNull(new PaidRequests(12, 10, null, false, null, 'not a date')->getResets());
     }
 
@@ -87,7 +92,7 @@ class UsageNoticeTest extends TestCase
         $this->assertStringContainsString('up to 3,600', $html);
         $this->assertStringContainsString(UsageNotice::ACCOUNT_URL, $html);
 
-        License::savePaused(self::RESETS);
+        License::savePaused('2099-01-01T00:00:00+00:00');
         $html = $this->render($notice);
         $this->assertStringContainsString('notice-warning', $html);
         $this->assertStringContainsString('payments are paused on this site', $html);
