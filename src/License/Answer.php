@@ -23,6 +23,7 @@ readonly class Answer
 {
 
     public const string KEY_EXPIRES = 'expires';
+    public const string KEY_PAID_REQUESTS = 'paid_requests';
     public const string KEY_SITE_COUNT = 'site_count';
     public const string KEY_SITE_LIMIT = 'site_limit';
     public const string KEY_STATUS = 'status';
@@ -33,12 +34,14 @@ readonly class Answer
      * @param string|null $expires ISO 8601, or null for a license that never expires.
      * @param int|null $siteLimit
      * @param int|null $siteCount
+     * @param PaidRequests|null $paidRequests The month's paid requests, on a valid check.
      */
     public function __construct(
         public Status $status,
         public ?string $expires = null,
         public ?int $siteLimit = null,
         public ?int $siteCount = null,
+        public ?PaidRequests $paidRequests = null,
     ) {
     }
 
@@ -74,7 +77,8 @@ readonly class Answer
             $status,
             is_string($body[self::KEY_EXPIRES] ?? null) ? $body[self::KEY_EXPIRES] : null,
             is_int($body[self::KEY_SITE_LIMIT] ?? null) ? $body[self::KEY_SITE_LIMIT] : null,
-            is_int($body[self::KEY_SITE_COUNT] ?? null) ? $body[self::KEY_SITE_COUNT] : null
+            is_int($body[self::KEY_SITE_COUNT] ?? null) ? $body[self::KEY_SITE_COUNT] : null,
+            PaidRequests::fromArray($body[self::KEY_PAID_REQUESTS] ?? null)
         );
     }
 }

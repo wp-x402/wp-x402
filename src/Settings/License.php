@@ -14,6 +14,7 @@ use TheFrosty\WpUtilities\Plugin\AbstractContainerProvider;
 use WpX402\WpX402\License\Client;
 use WpX402\WpX402\License\License as LicenseState;
 use WpX402\WpX402\License\Status;
+use WpX402\WpX402\License\UsageNotice;
 use function __;
 use function add_settings_error;
 use function date_i18n;
@@ -147,22 +148,27 @@ class License extends AbstractContainerProvider
     }
 
     /**
-     * Describe the license's state: its status, and when it expires.
+     * Describe the license's state: its status, when it expires, and its paid requests this month.
      * @return string
      */
     private function getDescription(): string
     {
         $status = LicenseState::getStatus();
         $expires = LicenseState::getExpires();
-        if ($status !== Status::Valid || $expires === null) {
+        if ($status !== Status::Valid) {
             return self::getMessage($status);
         }
 
-        return sprintf(
-            /* translators: 1: "License active on this site." 2: The expiry date. */
-            __('%1$s Renews or expires %2$s.', 'wp-x402'),
-            self::getMessage($status),
-            date_i18n((string)get_option('date_format'), $expires->getTimestamp())
-        );
+        $description = $expires === null ?
+            self::getMessage($status) :
+            sprintf(
+                /* translators: 1: "License active on this site." 2: The expiry date. */
+                __('%1$s Renews or expires %2$s.', 'wp-x402'),
+                self::getMessage($status),
+                date_i18n((string)get_option('date_format'), $expires->getTimestamp())
+            );
+        $paidRequests = LicenseState::getPaidRequests();
+
+        return $paidRequests === null ? $description : $description . ' ' . UsageNotice::describe($paidRequests);
     }
 }

@@ -24,6 +24,7 @@ class License
     public const string KEY_CHECKED = 'checked';
     public const string KEY_EXPIRES = 'expires';
     public const string KEY_KEY = 'key';
+    public const string KEY_PAID_REQUESTS = 'paid_requests';
     public const string KEY_STATUS = 'status';
     public const string OPTION = 'wp_x402_license';
 
@@ -68,6 +69,31 @@ class License
     }
 
     /**
+     * Return the license's paid requests this month, as the store last reported them, if known.
+     * @return PaidRequests|null
+     */
+    public static function getPaidRequests(): ?PaidRequests
+    {
+        return PaidRequests::fromArray(self::get()[self::KEY_PAID_REQUESTS] ?? null);
+    }
+
+    /**
+     * Save that payments are paused until a date, as the API answered a payment, until the next check says otherwise.
+     * @param string|null $resets ISO 8601.
+     */
+    public static function savePaused(?string $resets): void
+    {
+        $option = self::get();
+        if ($option === []) {
+            return;
+        }
+
+        $paidRequests = self::getPaidRequests() ?? new PaidRequests(0);
+        $option[self::KEY_PAID_REQUESTS] = $paidRequests->withBlocked($resets)->toArray();
+        update_option(self::OPTION, $option);
+    }
+
+    /**
      * Is the license valid for this site and not past its expiry?
      * @return bool
      */
@@ -102,6 +128,7 @@ class License
             self::KEY_KEY => $key,
             self::KEY_STATUS => $answer->status->value,
             self::KEY_EXPIRES => $answer->expires,
+            self::KEY_PAID_REQUESTS => $answer->paidRequests?->toArray(),
             self::KEY_CHECKED => time(),
         ]);
     }

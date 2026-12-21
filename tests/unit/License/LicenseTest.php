@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use WpX402\WpX402\License\Answer;
 use WpX402\WpX402\License\License;
+use WpX402\WpX402\License\PaidRequests;
 use WpX402\WpX402\License\Status;
 use WpX402\WpX402\Networks\Mainnet;
 use WpX402\WpX402\Settings\General;
@@ -24,6 +25,7 @@ use function update_option;
  */
 #[CoversClass(License::class)]
 #[UsesClass(Answer::class)]
+#[UsesClass(PaidRequests::class)]
 #[UsesClass(Setting::class)]
 class LicenseTest extends TestCase
 {
@@ -51,6 +53,29 @@ class LicenseTest extends TestCase
         $this->assertSame(Status::Valid, License::getStatus());
         $this->assertSame($expires, License::getExpires()?->format(DateTimeInterface::ATOM));
         $this->assertTrue(License::isValid());
+    }
+
+    /**
+     * Test the paid requests are saved with the answer, and a pause from the API is kept until the next check.
+     */
+    public function testPaidRequests(): void
+    {
+        License::savePaused('2027-01-01T00:00:00+00:00');
+        $this->assertNull(License::getPaidRequests());
+
+        License::save(self::KEY, new Answer(Status::Valid, null, 1, 1, new PaidRequests(3700, 3000, 3600)));
+        $this->assertSame(3700, License::getPaidRequests()?->used);
+        $this->assertFalse(License::getPaidRequests()?->blocked);
+
+        License::savePaused('2027-01-01T00:00:00+00:00');
+        $paused = License::getPaidRequests();
+        $this->assertTrue($paused?->blocked);
+        $this->assertSame(3700, $paused?->used);
+        $this->assertSame('2027-01-01', $paused?->getResets()?->format('Y-m-d'));
+        $this->assertSame(Status::Valid, License::getStatus());
+
+        License::save(self::KEY, new Answer(Status::Valid));
+        $this->assertNull(License::getPaidRequests());
     }
 
     /**

@@ -8,6 +8,8 @@ Paste the license key from your wp-x402.com purchase into **License Key** and sa
 
 **On Mainnet, the paywall is off while the license isn't valid, and posts are free to read.** That covers a key that's missing, expired, disabled or out of sites. To move a license to another site, remove the key here first: that frees the site.
 
+**Paid requests.** Each plan includes a number of paid requests (settled payments) a month, counted across every site on the license. Under **License Key**, the settings show this month's count against the limit and the date it resets, as of the last daily check. From the limit, every wp-admin screen shows administrators a note; payments keep working up to 120% of it. Past that, payments pause until the count resets: the paywall still shows, but visitors and bots can't pay, and administrators see a warning with a link to upgrade on wp-x402.com.
+
 **Testnet needs no license.** Any site can try the plugin on Testnet: the API serves it as a trial, limited to a number of requests an hour per server, and answers 429 past that. A valid license lifts the limit on Testnet too.
 
 ## General

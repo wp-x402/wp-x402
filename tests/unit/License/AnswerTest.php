@@ -7,7 +7,9 @@ namespace WpX402\WpX402\Tests\License;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use WP_Error;
+use PHPUnit\Framework\Attributes\UsesClass;
 use WpX402\WpX402\License\Answer;
+use WpX402\WpX402\License\PaidRequests;
 use WpX402\WpX402\License\Status;
 use WpX402\WpX402\Tests\TestCase;
 use function wp_json_encode;
@@ -17,6 +19,7 @@ use function wp_json_encode;
  * @package WpX402\WpX402\Tests\License
  */
 #[CoversClass(Answer::class)]
+#[UsesClass(PaidRequests::class)]
 class AnswerTest extends TestCase
 {
 
@@ -35,6 +38,30 @@ class AnswerTest extends TestCase
         ]));
 
         $this->assertEquals(new Answer(Status::Valid, self::EXPIRES, 1, 1), $answer);
+    }
+
+    /**
+     * Test a valid check's paid requests are read.
+     */
+    public function testPaidRequests(): void
+    {
+        $answer = Answer::fromResponse($this->response(200, [
+            Answer::KEY_STATUS => Status::Valid->value,
+            Answer::KEY_PAID_REQUESTS => [
+                PaidRequests::KEY_USED => 1240,
+                PaidRequests::KEY_LIMIT => 3300,
+                PaidRequests::KEY_BLOCKED_AT => 3960,
+                PaidRequests::KEY_BLOCKED => false,
+                PaidRequests::KEY_BURST_LIMIT => 66,
+                PaidRequests::KEY_RESETS => self::EXPIRES,
+            ],
+        ]));
+
+        $this->assertEquals(new PaidRequests(1240, 3300, 3960, false, 66, self::EXPIRES), $answer?->paidRequests);
+        $this->assertNull(Answer::fromResponse($this->response(200, [
+            Answer::KEY_STATUS => Status::Valid->value,
+            Answer::KEY_PAID_REQUESTS => ['used' => 'lots'],
+        ]))?->paidRequests);
     }
 
     /**
