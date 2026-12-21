@@ -31,11 +31,14 @@ use function is_string;
 use function is_wp_error;
 use function json_decode;
 use function json_encode;
+use function max;
 use function sprintf;
 use function status_header;
 use function strip_tags;
 use function stripos;
+use function strtotime;
 use function TheFrosty\WpUtilities\exitOrThrow;
+use function time;
 use function wp_remote_retrieve_body;
 use function wp_remote_retrieve_response_code;
 use function WpX402\WpX402\setHeader;
@@ -48,6 +51,10 @@ use const JSON_THROW_ON_ERROR;
  */
 class ForBots extends AbstractPaywall
 {
+
+    public const string HEADER_RETRY_AFTER = 'Retry-After';
+    public const string KEY_RESETS = 'resets';
+    public const string KEY_RETRY_AFTER = 'retry_after';
 
     /**
      * Add class hooks.
@@ -173,6 +180,7 @@ class ForBots extends AbstractPaywall
             exitOrThrow();
         }
 
+        $this->maybeSendTooManyRequests($response);
         $response_code = wp_remote_retrieve_response_code($response);
         $verification = self::getJsonBody($response);
 
@@ -191,6 +199,9 @@ class ForBots extends AbstractPaywall
             // Settle once the resource is ready and before responding (x402's "verify, serve, settle"):
             // verifying alone doesn't move any funds.
             $settlement = $this->facilitate(Api::ACTION_SETTLE, $payment_required, $paymentSignature);
+            if (!is_wp_error($settlement)) {
+                $this->maybeSendTooManyRequests($settlement);
+            }
             if (!is_wp_error($settlement) && self::isSettled($settlement)) {
                 $settled = self::getJsonBody($settlement);
                 $response = $this->buildJsonResponse($data, WP_Http::OK, [
@@ -240,6 +251,43 @@ class ForBots extends AbstractPaywall
 
         // Telemetry: Failed.
         telemetry(EventType::FAILED, ['signature' => $paymentSignature, 'code' => $response_code]);
+        exitOrThrow();
+    }
+
+    /**
+     * When the API answered 429, pass it on to the client and stop: no payment was taken. Past the license's paid
+     * requests for the month, the API says when payments resume (`resets`); the site saves that, so administrators see
+     * it, and the client gets a Retry-After until then. Over a burst or trial limit, it says how long to wait
+     * (`retry_after`).
+     * @param array<mixed> $response A `wp_remote_*()` response.
+     * @param int|null $now
+     * @throws \TheFrosty\WpUtilities\Exceptions\TerminationException
+     */
+    protected function maybeSendTooManyRequests(array $response, ?int $now = null): void
+    {
+        if (wp_remote_retrieve_response_code($response) !== WP_Http::TOO_MANY_REQUESTS) {
+            return;
+        }
+
+        $body = self::getJsonBody($response);
+        $resets = is_string($body[self::KEY_RESETS] ?? null) ? $body[self::KEY_RESETS] : null;
+        $resetsAt = $resets === null ? false : strtotime($resets);
+        $retry = is_int($body[self::KEY_RETRY_AFTER] ?? null) ? $body[self::KEY_RETRY_AFTER] : null;
+        if ($resetsAt !== false) {
+            License::savePaused($resets);
+            $retry = max(1, $resetsAt - ($now ?? time()));
+        }
+
+        status_header(WP_Http::TOO_MANY_REQUESTS);
+        $this->sendJsonResponse(
+            [
+                PaymentRequired::ERROR => $resetsAt === false ?
+                    esc_html__('Too many requests: try again shortly.', 'wp-x402') :
+                    esc_html__('Payments are paused on this site until its paid requests reset.', 'wp-x402'),
+            ],
+            WP_Http::TOO_MANY_REQUESTS,
+            $retry === null ? [] : [self::HEADER_RETRY_AFTER => (string)$retry]
+        );
         exitOrThrow();
     }
 
