@@ -75,10 +75,9 @@ class Misc extends AbstractContainerProvider
                 SettingField::NAME => self::MESSAGES,
                 SettingField::LABEL => esc_html__('Show messages from wp-x402', 'wp-x402'),
                 SettingField::DESC => esc_html__(
-                    'Check this to show administrators news and notices from wp-x402.com, such as releases and ' .
-                    'planned maintenance. They come with the daily license check, which sends nothing more.',
+                    'Check this to show administrators news and notices from wp-x402.com, such as releases.',
                     'wp-x402'
-                ),
+                ) . ' ' . esc_html__('They come with the daily license check, which sends nothing more.', 'wp-x402'),
                 SettingField::DEFAULT => 'off',
                 SettingField::TYPE => FieldTypes::FIELD_TYPE_CHECKBOX,
                 SettingField::SECTION_ID => $settings_section_id,

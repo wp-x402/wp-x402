@@ -65,7 +65,7 @@ class Cron extends AbstractHookProvider
         if (!$showMessages) {
             Messages::clear();
         }
-        $answer = (new Client())->check($key, $showMessages ? Messages::getLastId() : null);
+        $answer = new Client()->check($key, $showMessages ? Messages::getLastId() : null);
         if ($answer === null) {
             return;
         }
