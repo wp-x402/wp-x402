@@ -86,22 +86,14 @@ class UsageNotice extends AbstractHookProvider
 
         $resets = self::getResets($paidRequests);
         $message = $paidRequests->blocked ?
-            sprintf(
+            __('wp-x402: payments are paused on this site.', 'wp-x402') . ' ' . sprintf(
                 /* translators: %s: The date the count resets. */
-                __(
-                    'wp-x402: payments are paused on this site. The license has used its paid requests for the ' .
-                    'month, so the paywall shows but can\'t take payments until the count resets on %s.',
-                    'wp-x402'
-                ),
+                __('The paywall shows but can\'t take payments until the count resets on %s.', 'wp-x402'),
                 $resets
             ) :
-            sprintf(
+            __('wp-x402: the license has used this month\'s paid requests.', 'wp-x402') . ' ' . sprintf(
                 /* translators: 1: Where payments pause. 2: The date the count resets. */
-                __(
-                    'wp-x402: the license has used this month\'s paid requests. Payments keep working up to %1$s, ' .
-                    'then pause until the count resets on %2$s.',
-                    'wp-x402'
-                ),
+                __('Payments keep working up to %1$s, then pause until the count resets on %2$s.', 'wp-x402'),
                 number_format_i18n((int)$paidRequests->blockedAt),
                 $resets
             );
