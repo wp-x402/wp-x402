@@ -31,6 +31,15 @@ class Setting
     }
 
     /**
+     * Should the site show messages from wp-x402.com, brought by the daily license check?
+     * @return bool
+     */
+    public static function showMessages(): bool
+    {
+        return self::getMiscSetting(Misc::MESSAGES, 'off') === 'on';
+    }
+
+    /**
      * Get allowed accounts.
      * @return array
      */

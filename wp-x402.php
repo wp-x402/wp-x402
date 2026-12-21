@@ -61,6 +61,7 @@ $plugin
 
 if (is_admin()) {
     $plugin
+        ->add(new License\MessageNotices())
         ->add(new License\UsageNotice())
         ->add(new Settings\Agents($container))
         ->add(new Settings\Factory($container))
