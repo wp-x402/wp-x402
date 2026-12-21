@@ -8,9 +8,13 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use Symfony\Component\HttpFoundation\Request;
+use TheFrosty\WpUtilities\Exceptions\TerminationException;
+use WpX402\WpX402\License\Answer;
 use WpX402\WpX402\Api\Api;
 use WpX402\WpX402\Api\Bots;
 use WpX402\WpX402\License\License;
+use WpX402\WpX402\License\PaidRequests;
+use WpX402\WpX402\License\Status;
 use WpX402\WpX402\Models\PaymentRequired;
 use WpX402\WpX402\Models\PaymentRequired\Accepts;
 use WpX402\WpX402\Models\PaymentRequired\UrlResource;
@@ -27,6 +31,9 @@ use function add_filter;
 use function base64_decode;
 use function base64_encode;
 use function json_decode;
+use function ob_end_clean;
+use function ob_get_clean;
+use function ob_start;
 use function remove_all_filters;
 use function sprintf;
 use const JSON_THROW_ON_ERROR;
@@ -48,6 +55,8 @@ use const JSON_THROW_ON_ERROR;
 #[UsesClass(Entitlement::class)]
 #[UsesClass(Setting::class)]
 #[UsesClass(License::class)]
+#[UsesClass(Answer::class)]
+#[UsesClass(PaidRequests::class)]
 class ForBotsTest extends TestCase
 {
 
@@ -134,6 +143,41 @@ class ForBotsTest extends TestCase
         $this->assertSame('eip155:84532', $requirements['network']);
         $this->assertSame('10000', $requirements['amount']);
         $this->assertArrayNotHasKey('accepts', $requirements);
+    }
+
+    /**
+     * Test a 429 that isn't one passes.
+     */
+    public function testNotTooManyRequests(): void
+    {
+        $this->invoke(new ForBots(), 'maybeSendTooManyRequests', $this->apiResponse(200, '{"isValid":true}'));
+        $this->assertNull(License::getPaidRequests());
+    }
+
+    /**
+     * Test the API's paused answer goes to the client as a 429 with Retry-After until the reset, and is saved.
+     */
+    public function testPaused(): void
+    {
+        $answer = new Answer(Status::Valid, null, 1, 1, new PaidRequests(3601));
+        License::save('0123456789abcdef0123456789abcdef', $answer);
+        $body = '{"error":"paused","resets":"2027-01-01T00:00:00+00:00"}';
+
+        $output = $this->sendTooManyRequests($this->apiResponse(429, $body), 1798675200);
+        $this->assertStringContainsString('Payments are paused on this site', $output);
+        $this->assertTrue(License::getPaidRequests()?->blocked);
+        $this->assertSame('2027-01-01', License::getPaidRequests()?->getResets()?->format('Y-m-d'));
+        License::clear();
+    }
+
+    /**
+     * Test a burst or trial 429 goes to the client with the API's wait.
+     */
+    public function testRetryAfter(): void
+    {
+        $output = $this->sendTooManyRequests($this->apiResponse(429, '{"error":"burst","retry_after":12}'), null);
+        $this->assertStringContainsString('Too many requests', $output);
+        $this->assertNull(License::getPaidRequests());
     }
 
     /**
@@ -235,5 +279,34 @@ class ForBotsTest extends TestCase
         $this->assertSame('https://api.wp-x402.com/settle', $this->requests[0]['url']);
         $body = json_decode($this->requests[0]['args']['body'], true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame(Api::ACTION_SETTLE, $body[Api::ACTION]);
+    }
+
+    /**
+     * Run maybeSendTooManyRequests(), which ends the request, and return what it sent.
+     * @param array<string, mixed> $response
+     * @param int|null $now
+     * @return string
+     */
+    private function sendTooManyRequests(array $response, ?int $now): string
+    {
+        ob_start();
+        try {
+            $this->invoke(new ForBots(), 'maybeSendTooManyRequests', $response, $now);
+        } catch (TerminationException) {
+            return (string)ob_get_clean();
+        }
+        ob_end_clean();
+        $this->fail('The request should have ended.');
+    }
+
+    /**
+     * A `wp_remote_*()` response from the API.
+     * @param int $code
+     * @param string $body
+     * @return array<string, mixed>
+     */
+    private function apiResponse(int $code, string $body): array
+    {
+        return ['headers' => [], 'body' => $body, 'response' => ['code' => $code, 'message' => ''], 'cookies' => []];
     }
 }
