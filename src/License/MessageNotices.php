@@ -68,11 +68,7 @@ class MessageNotices extends AbstractHookProvider
                 '<input type="hidden" name="%7$s" value="%8$d">%9$s<p><button type="submit" class="button" ' .
                 'aria-label="%10$s">%11$s</button></p></form></div>',
                 $message->level === Message::LEVEL_WARNING ? 'warning' : 'info',
-                esc_html(sprintf(
-                    /* translators: %s: The message's title. */
-                    __('wp-x402: %s', 'wp-x402'),
-                    $message->title
-                )),
+                esc_html(self::getTitle($message)),
                 esc_html($message->body),
                 self::getLink($message),
                 esc_url(admin_url('admin-post.php')),
@@ -118,11 +114,7 @@ class MessageNotices extends AbstractHookProvider
             printf(
                 '<div class="notice notice-%1$s inline"><p><strong>%2$s</strong> %3$s%4$s</p></div>',
                 $message->level === Message::LEVEL_WARNING ? 'warning' : 'info',
-                esc_html(sprintf(
-                    /* translators: %s: The message's title. */
-                    __('wp-x402: %s', 'wp-x402'),
-                    $message->title
-                )),
+                esc_html(self::getTitle($message)),
                 esc_html($message->body),
                 self::getLink($message)
             );
@@ -148,6 +140,23 @@ class MessageNotices extends AbstractHookProvider
         $referer = wp_get_referer();
         wp_safe_redirect($referer === false ? admin_url() : $referer);
         exitOrThrow();
+    }
+
+    /**
+     * The message's title as it shows, with its level in words, so a warning isn't told apart by colour alone.
+     * @param Message $message
+     * @return string
+     */
+    private static function getTitle(Message $message): string
+    {
+        return sprintf(
+            $message->level === Message::LEVEL_WARNING ?
+                /* translators: %s: The message's title. */
+                __('wp-x402 warning: %s', 'wp-x402') :
+                /* translators: %s: The message's title. */
+                __('wp-x402: %s', 'wp-x402'),
+            $message->title
+        );
     }
 
     /**

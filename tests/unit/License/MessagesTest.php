@@ -153,7 +153,7 @@ class MessagesTest extends TestCase
         $this->setMiscSettings([Misc::MESSAGES => 'on']);
         $html = $this->render($notices);
         $this->assertStringContainsString('notice-warning', $html);
-        $this->assertStringContainsString('<strong>wp-x402: Heads up</strong> Maintenance.', $html);
+        $this->assertStringContainsString('<strong>wp-x402 warning: Heads up</strong> Maintenance.', $html);
         $this->assertStringContainsString('Read more about Heads up', $html);
         $this->assertStringContainsString('aria-label="Dismiss &quot;Heads up&quot;"', $html);
         $this->assertStringContainsString('name="' . MessageNotices::ARG_ID . '" value="5"', $html);
@@ -182,7 +182,7 @@ class MessagesTest extends TestCase
 
         $ours = new WpSettingsApi(Factory::getPluginSettings($this->plugin));
         $html = $this->renderOnSettings($notices, $ours);
-        $this->assertStringContainsString('<strong>wp-x402: Heads up</strong> Maintenance.', $html);
+        $this->assertStringContainsString('<strong>wp-x402 warning: Heads up</strong> Maintenance.', $html);
         $this->assertStringContainsString('notice-warning inline', $html);
         $this->assertStringContainsString('aria-labelledby="wp-x402-messages-title"', $html);
         $this->assertStringNotContainsString('Over', $html);
