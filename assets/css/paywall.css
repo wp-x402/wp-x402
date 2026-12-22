@@ -1,0 +1,53 @@
+/*
+ * The paywall on a post, and the notice its editors see instead (src/Paywall/ForHumans.php).
+ *
+ * It takes the theme's fonts and colours, and every selector is in :where(), so any rule in a theme or in custom CSS
+ * wins. To change just the box, set the --wp-x402-paywall-* properties. Turn the whole file off under Misc in the
+ * settings, or with the wp_x402_paywall_styles filter.
+ */
+
+:where(.wp-x402-paywall, .wp-x402-notice) {
+  box-sizing: border-box;
+  margin-block: 2rem;
+  padding: var(--wp-x402-paywall-padding, clamp(1rem, 4vw, 2rem));
+  border: var(--wp-x402-paywall-border, 1px solid color-mix(in srgb, currentColor 30%, transparent));
+  border-radius: var(--wp-x402-paywall-radius, 8px);
+  background: var(--wp-x402-paywall-background, transparent);
+}
+
+:where(.wp-x402-paywall) {
+  text-align: center;
+}
+
+:where(.wp-x402-paywall > p, .wp-x402-notice > p) {
+  margin-block: 0;
+}
+
+:where(.wp-x402-paywall > p + p) {
+  margin-block-start: 0.75rem;
+}
+
+:where(.wp-x402-paywall__pay) {
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+/* A theme that sets a button's display would show it before a wallet is found. */
+.wp-x402-paywall__pay[hidden] {
+  display: none;
+}
+
+:where(.wp-x402-paywall__pay:disabled) {
+  cursor: progress;
+}
+
+:where(.wp-x402-paywall__pay:focus-visible) {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* The words say it failed; the weight only repeats it. */
+:where(.wp-x402-paywall[data-state="failed"] .wp-x402-paywall__status) {
+  font-weight: 700;
+}

@@ -23,12 +23,14 @@ use WpX402\WpX402\Paywall\Access;
 use WpX402\WpX402\Paywall\Entitlement;
 use WpX402\WpX402\Paywall\ForHumans;
 use WpX402\WpX402\Paywall\Meta\Post;
-use WpX402\WpX402\Paywall\PaywallMode;
 use WpX402\WpX402\Paywall\Paywall;
+use WpX402\WpX402\Paywall\PaywallMode;
 use WpX402\WpX402\Paywall\SetupProblem;
 use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\General;
+use WpX402\WpX402\Settings\Misc;
 use WpX402\WpX402\Settings\Setting;
+use WpX402\WpX402\Tests\TestCase;
 use function add_filter;
 use function base64_decode;
 use function get_permalink;
@@ -42,15 +44,17 @@ use function update_post_meta;
 use function wp_delete_post;
 use function wp_delete_user;
 use function wp_dequeue_script;
+use function wp_dequeue_style;
 use function wp_deregister_script;
+use function wp_deregister_style;
 use function wp_insert_post;
 use function wp_insert_user;
 use function wp_script_is;
 use function wp_set_current_user;
+use function wp_style_is;
 use const ABSPATH;
 use const HOUR_IN_SECONDS;
 use const JSON_THROW_ON_ERROR;
-use WpX402\WpX402\Tests\TestCase;
 
 /**
  * Class ForHumansTest
@@ -202,6 +206,37 @@ class ForHumansTest extends TestCase
     }
 
     /**
+     * Test the stylesheet loads where the paywall shows, unless the setting or the filter turns it off.
+     */
+    public function testEnqueueStyle(): void
+    {
+        $this->paywall->setPlugin($this->plugin);
+        $this->goToPost();
+        $loads = function (): bool {
+            $this->invoke($this->paywall, 'enqueueStyle');
+            $loaded = wp_style_is(ForHumans::STYLE_HANDLE);
+            wp_dequeue_style(ForHumans::STYLE_HANDLE);
+            wp_deregister_style(ForHumans::STYLE_HANDLE);
+
+            return $loaded;
+        };
+
+        $this->assertTrue($loads());
+        $this->assertFileExists($this->plugin->getPath('assets/css/paywall.css'));
+
+        add_filter('wp_x402_paywall_styles', '__return_false');
+        $this->assertFalse($loads());
+        remove_all_filters('wp_x402_paywall_styles');
+
+        $this->setMiscSettings([Misc::STYLES => 'off']);
+        $this->assertFalse($loads());
+        $this->setMiscSettings([]);
+
+        update_post_meta($this->post->ID, Post::META_KEY, PaywallMode::Never->value);
+        $this->assertFalse($loads());
+    }
+
+    /**
      * Test enqueueScripts() skips posts that aren't paywalled.
      */
     public function testEnqueueScriptsWhenDisabled(): void
@@ -228,7 +263,7 @@ class ForHumansTest extends TestCase
             (string)get_permalink($this->post),
             $payment_required[PaymentRequired::RESOURCE][UrlResource::URL]
         );
-        $this->assertStringContainsString('class="wp-x402-paywall__pay" hidden', $content);
+        $this->assertStringContainsString('class="wp-x402-paywall__pay wp-element-button" hidden', $content);
     }
 
     /**

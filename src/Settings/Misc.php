@@ -24,6 +24,7 @@ class Misc extends AbstractContainerProvider
 
     public const string MESSAGES = 'messages';
     public const string SECTION_ID = Factory::PREFIX . 'misc_settings';
+    public const string STYLES = 'paywall_styles';
     public const string TELEMETRY = 'telemetry';
 
     /**
@@ -79,6 +80,20 @@ class Misc extends AbstractContainerProvider
                     'wp-x402'
                 ) . ' ' . esc_html__('Check this to show them to administrators on every wp-admin screen.', 'wp-x402'),
                 SettingField::DEFAULT => 'off',
+                SettingField::TYPE => FieldTypes::FIELD_TYPE_CHECKBOX,
+                SettingField::SECTION_ID => $settings_section_id,
+            ])
+        );
+
+        $field_manager->addField(
+            new SettingField([
+                SettingField::NAME => self::STYLES,
+                SettingField::LABEL => esc_html__('Style the paywall', 'wp-x402'),
+                SettingField::DESC => esc_html__(
+                    'Uncheck this if your theme or custom CSS styles the paywall itself.',
+                    'wp-x402'
+                ),
+                SettingField::DEFAULT => 'on',
                 SettingField::TYPE => FieldTypes::FIELD_TYPE_CHECKBOX,
                 SettingField::SECTION_ID => $settings_section_id,
             ])

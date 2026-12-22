@@ -43,6 +43,37 @@ Its **Info** tab has an **x402 paywall** section with the version, settings and 
 - **Archives:** the blog, category, tag and search pages show a paywalled post's teaser and a **Continue reading** link to it. A post with a *more* block shows what's before it, as usual. Filter the HTML with `wp_x402_archive_html`.
 - **Excerpts:** an excerpt that would be the whole post (one shorter than the excerpt length) is left empty. Write a manual excerpt to show one.
 
+## Styling the paywall
+
+The paywall takes your theme's fonts, colours and button style. To change the box, set these in **Appearance → Customize → Additional CSS** or your theme:
+
+```css
+.wp-x402-paywall {
+  --wp-x402-paywall-background: #f6f5f2;
+  --wp-x402-paywall-border: 2px solid currentColor;
+  --wp-x402-paywall-padding: 2rem;
+  --wp-x402-paywall-radius: 0;
+}
+```
+
+For more than that, style these classes. The plugin's own rules have no specificity (`:where()`), so yours win.
+
+| Class | What it is |
+| --- | --- |
+| `.wp-x402-paywall` | The box on a post. While someone pays, `data-state` on it is `paying`, `verifying` or `failed`. |
+| `.wp-x402-paywall__pay` | The pay button, shown once a browser wallet is found |
+| `.wp-x402-paywall__status` | The line that says how the payment is going. Keep it visible: it's how people learn a payment failed. |
+| `.wp-x402-paywall__more` | The **Continue reading** link in archives |
+| `.wp-x402-notice` | What people who can edit the post see instead |
+
+Text needs a contrast of at least 4.5:1 on its background, and the button's focus ring 3:1.
+
+To leave the plugin's stylesheet out, untick **Style the paywall** below, or for some posts only:
+
+```php
+add_filter('wp_x402_paywall_styles', static fn(bool $on, WP_Post $post): bool => $on && $post->post_type === 'post', 10, 2);
+```
+
 ## Agents
 
 The **Agents** list shows the bot user agents the plugin recognizes, from [ai.robots.txt](https://github.com/ai-robots-txt/ai.robots.txt), updated weekly. Bots on the list get an x402 payment request instead of the post.
@@ -59,6 +90,8 @@ add_filter('wp_x402_agents', static function (array $agents): array {
 ```
 
 ## Misc
+
+**Style the paywall** gives the paywall a simple box in your theme's own colours and fonts. It's on unless you untick it, and any rule in your theme or custom CSS wins over it. See [Styling the paywall](#styling-the-paywall).
 
 **Allow telemetry** sends wp-x402.com one anonymous report a day, in the background. It's off unless you tick it, works without a license, and helps decide which versions to support and what to work on. A report has:
 
