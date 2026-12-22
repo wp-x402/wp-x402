@@ -12,6 +12,7 @@ use WpX402\WpX402\Middleware\Middleware;
 use WpX402\WpX402\Settings\Misc;
 use WpX402\WpX402\Settings\Setting;
 use WpX402\WpX402\Telemetry\EventType;
+use function array_keys;
 use function json_decode;
 use function WpX402\WpX402\middleware;
 use function WpX402\WpX402\telemetry;
@@ -56,7 +57,7 @@ class FunctionsTest extends TestCase
     {
         $this->setMiscSettings([Misc::TELEMETRY => 'on']);
         $this->fakeHttp(['success' => true]);
-        telemetry(EventType::SUCCESS, ['signature' => 'abc']);
+        telemetry(EventType::SUCCESS);
 
         $this->assertCount(1, $this->requests);
         $this->assertSame('https://api.wp-x402.com/collect', $this->requests[0]['url']);
@@ -64,7 +65,12 @@ class FunctionsTest extends TestCase
         $this->assertSame('collect', $body['wp_x402']);
         $this->assertSame('payment_success', $body['event_type']);
         $this->assertSame('wordpress-plugin', $body['project_type']);
-        $this->assertSame(['signature' => 'abc'], $body['meta']);
         $this->assertNotEmpty($body['uuid']);
+        $this->assertFalse($this->requests[0]['args']['blocking'], 'Nothing waits for the answer.');
+        $this->assertEqualsCanonicalizing(
+            ['wp_x402', 'uuid', 'event_type', 'project_type', 'license', 'network', 'url'],
+            array_keys($body),
+            'No payment, wallet, price or post details.'
+        );
     }
 }

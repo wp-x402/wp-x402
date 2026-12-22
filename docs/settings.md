@@ -54,7 +54,7 @@ add_filter('wp_x402_agents', static function (array $agents): array {
 
 ## Misc
 
-**Allow telemetry** sends counts of payment attempts, successes and failures to wp-x402. It's off unless you tick it.
+**Allow telemetry** tells wp-x402 each time a payment is asked for, made or fails on the site: which of the three it was, a random ID for the site, and what every request to the API carries (the site's address, network and license key). It never includes payment signatures, transactions, wallets, prices or posts, and visitors don't wait for it. It's off unless you tick it.
 
 **Messages from wp-x402.** News and notices from wp-x402.com, such as a release or planned maintenance, come with the daily license check, which also sends the newest message ID the site has, and nothing else; new ones arrive within a day. These settings always show every current message, dismissed or not, by the **Save All Changes** button. A message wp-x402.com ends goes away with the next check.
 
