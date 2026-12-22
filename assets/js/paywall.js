@@ -122,7 +122,11 @@
       throw new Error(body.error || i18n.failed)
     }
 
-    // Paid: the response set the access cookie, so the page now renders the whole post.
+    // Paid: the response set the access cookie, so the page now renders the whole post. It starts with an element of
+    // this ID (ForHumans::UNLOCKED_ID), which moves a keyboard or screen reader there instead of to the page's top.
+    if (i18n.unlocked) {
+      window.location.hash = i18n.unlocked
+    }
     window.location.reload()
   }
 
@@ -164,6 +168,10 @@
       } catch (error) {
         setStatus((error && error.message) || i18n.failed, 'failed')
         button.disabled = false
+        // Disabling the button dropped its focus, unless the reader has moved on.
+        if (document.activeElement === document.body) {
+          button.focus()
+        }
       }
     })
   }

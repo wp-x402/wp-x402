@@ -92,6 +92,11 @@ class ForHumans extends AbstractPaywall
     public const string STYLE_HANDLE = 'wp-x402-paywall';
 
     /**
+     * The ID of the element before the part of a post the reader paid for.
+     */
+    public const string UNLOCKED_ID = 'wp-x402-unlocked';
+
+    /**
      * The "more" tag in a post's raw content.
      */
     private const string MORE_TAG = '<!--more';
@@ -146,6 +151,7 @@ class ForHumans extends AbstractPaywall
             'failed' => esc_html__('The payment didn\'t go through. Please try again.', 'wp-x402'),
             'noWallet' => esc_html__('Install a browser wallet, like Coinbase Wallet or MetaMask, to pay.', 'wp-x402'),
             'paying' => esc_html__('Confirm the payment in your wallet…', 'wp-x402'),
+            'unlocked' => self::UNLOCKED_ID,
             'unsupported' => esc_html__('This network can\'t be paid from the browser yet.', 'wp-x402'),
             'verifying' => esc_html__('Verifying your payment…', 'wp-x402'),
         ]);
@@ -193,6 +199,10 @@ class ForHumans extends AbstractPaywall
 
         if ($this->showsEditorNotice($post)) {
             return $this->getEditorNotice($post) . $content;
+        }
+
+        if (Access::has($post->ID, $this->getRequest()) && Paywall::isPaywalled($post->ID)) {
+            return $this->getUnlocked() . $content;
         }
 
         if (!$this->isPaywallActive($post)) {
@@ -352,6 +362,20 @@ class ForHumans extends AbstractPaywall
         );
 
         return (string)apply_filters('wp_x402_editor_notice_html', $html, $post, $problem);
+    }
+
+    /**
+     * Return the element the page moves to once a payment unlocks the post: a sentence for screen readers, which says
+     * it worked, just before the content.
+     * @return string
+     */
+    protected function getUnlocked(): string
+    {
+        return sprintf(
+            '<p id="%1$s" class="screen-reader-text" tabindex="-1">%2$s</p>',
+            esc_attr(self::UNLOCKED_ID),
+            esc_html__('You have access to this post.', 'wp-x402')
+        );
     }
 
     /**
