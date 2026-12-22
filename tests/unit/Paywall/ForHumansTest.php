@@ -289,7 +289,13 @@ class ForHumansTest extends TestCase
         );
         $this->goToPost();
 
-        $this->assertSame(self::FREE . self::PAID, $this->theContent(self::FREE . self::PAID));
+        $content = $this->theContent(self::FREE . self::PAID);
+        $this->assertStringEndsWith(self::FREE . self::PAID, $content);
+        // Where the payment script sends focus.
+        $this->assertStringContainsString('id="wp-x402-unlocked" class="screen-reader-text" tabindex="-1"', $content);
+
+        update_post_meta($this->post->ID, Post::META_KEY, PaywallMode::Never->value);
+        $this->assertSame(self::FREE . self::PAID, $this->theContent(self::FREE . self::PAID), 'Free since.');
     }
 
     /**
