@@ -53,4 +53,13 @@ class ServiceProvider extends DefaultServiceProvider
             ),
         ];
     }
+
+    /**
+     * The plugin's views (src/resources/views/), for the shared View.
+     * @return string[]
+     */
+    protected function getViewPaths(): array
+    {
+        return [__DIR__ . '/resources/views/'];
+    }
 }
