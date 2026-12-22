@@ -31,6 +31,15 @@ class Setting
     }
 
     /**
+     * Should deleting the plugin delete everything it keeps on the site?
+     * @return bool
+     */
+    public static function deletesData(): bool
+    {
+        return self::getMiscSetting(Misc::DELETE_DATA, 'off') === 'on';
+    }
+
+    /**
      * Should messages from wp-x402.com show as notices across wp-admin? The plugin's settings page always shows them.
      * @return bool
      */
