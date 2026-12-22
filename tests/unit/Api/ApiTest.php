@@ -63,7 +63,7 @@ class ApiTest extends TestCase
         $this->assertSame('https://api.wp-x402.com/', Api::getApiUrl(null));
 
         add_filter('wp_x402_api_url', static fn(): string => 'https://api.example.test');
-        $this->assertSame('https://api.example.test/collect', Api::getApiUrl(Api::ACTION_COLLECT));
+        $this->assertSame('https://api.example.test/verify', Api::getApiUrl(Api::ACTION_VERIFY));
         remove_all_filters('wp_x402_api_url');
     }
 
