@@ -64,12 +64,13 @@ function setHeader(string $message): void
 }
 
 /**
- * Telemetry API.
+ * Telemetry API: tell wp-x402 that an event happened, when the site allows it. It's sent once the visitor has
+ * their response, and doesn't wait for an answer. It never carries a payment's details: no signature, transaction,
+ * wallet, price or post.
  * @param EventType $event_type
- * @param array $meta
  * @throws \JsonException
  */
-function telemetry(EventType $event_type, array $meta = []): void
+function telemetry(EventType $event_type): void
 {
     if (!Setting::allowTelemetry()) {
         return;
@@ -80,10 +81,7 @@ function telemetry(EventType $event_type, array $meta = []): void
         'uuid' => anonymizer()->uuid(),
         'event_type' => $event_type->value,
         'project_type' => 'wordpress-plugin',
-        'wallet' => anonymizer()->anonymize(Setting::getWallet()),
-        'amount' => Setting::getPrice(),
-        'meta' => $meta,
     ];
 
-    Api::wpRemote(Api::getApiUrl(Api::ACTION_COLLECT), $data, ['timeout' => 2]);
+    Api::wpRemote(Api::getApiUrl(Api::ACTION_COLLECT), $data, ['blocking' => false, 'timeout' => 1]);
 }

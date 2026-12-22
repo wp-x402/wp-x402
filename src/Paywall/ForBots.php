@@ -11,8 +11,6 @@ use WpX402\WpX402\Api\Api;
 use WpX402\WpX402\Api\Bots;
 use WpX402\WpX402\License\License;
 use WpX402\WpX402\Models\PaymentRequired;
-use WpX402\WpX402\Models\PaymentRequired\Accepts;
-use WpX402\WpX402\Models\PaymentRequired\UrlResource;
 use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\Setting;
 use WpX402\WpX402\Telemetry\EventType;
@@ -158,13 +156,7 @@ class ForBots extends AbstractPaywall
                 ]
             );
             // Telemetry: Impression.
-            telemetry(
-                EventType::REQUIRED,
-                [
-                    Accepts::NETWORK => $payment_required->getAccepts()[0]->getNetwork(),
-                    UrlResource::URL => $payment_required->getResource()->getUrl(),
-                ]
-            );
+            telemetry(EventType::REQUIRED);
             exitOrThrow();
         }
 
@@ -212,10 +204,7 @@ class ForBots extends AbstractPaywall
                 $response->send();
 
                 // Telemetry: Success.
-                telemetry(
-                    EventType::SUCCESS,
-                    ['signature' => $paymentSignature, 'transaction' => $settled['transaction'] ?? '']
-                );
+                telemetry(EventType::SUCCESS);
                 exitOrThrow();
             }
 
@@ -250,7 +239,7 @@ class ForBots extends AbstractPaywall
         );
 
         // Telemetry: Failed.
-        telemetry(EventType::FAILED, ['signature' => $paymentSignature, 'code' => $response_code]);
+        telemetry(EventType::FAILED);
         exitOrThrow();
     }
 
