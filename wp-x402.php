@@ -43,6 +43,8 @@ $plugin->addServiceProvider(new ServiceProvider());
 $container = $plugin->getContainer();
 
 $plugin
+    // Site Health also runs its tests from WP-Cron and the REST API, so this isn't only for the admin.
+    ->add(new Admin\SiteHealth($container))
     ->add(new DisablePluginUpdateCheck())
     ->add(new License\Cron())
     ->add(new Payments\Schema())

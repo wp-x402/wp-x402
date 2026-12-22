@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Paywall;
 
-use Multicoin\AddressValidator\WalletAddressValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use TheFrosty\WpUtilities\Api\WpRemote;
@@ -14,7 +13,6 @@ use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestTrait;
 use WP_Http;
 use WP_Post;
 use WpX402\WpX402\Api\Api;
-use WpX402\WpX402\License\License;
 use WpX402\WpX402\Models\PaymentRequired;
 use WpX402\WpX402\Models\PaymentRequired\Accepts;
 use WpX402\WpX402\Models\PaymentRequired\UrlResource;
@@ -85,12 +83,7 @@ abstract class AbstractPaywall extends AbstractContainerProvider implements
      */
     protected function getSetupProblem(): ?SetupProblem
     {
-        $validator = $this->getContainer()?->get(ServiceProvider::WALLET_ADDRESS_VALIDATOR);
-        if (!$validator instanceof WalletAddressValidator || !Api::isValidWallet($validator, Setting::getWallet())) {
-            return SetupProblem::Wallet;
-        }
-
-        return License::allowsPayments() ? null : SetupProblem::License;
+        return SetupProblem::find($this->getContainer()?->get(ServiceProvider::WALLET_ADDRESS_VALIDATOR));
     }
 
     /**
