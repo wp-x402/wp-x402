@@ -19,6 +19,7 @@ use WpX402\WpX402\Payments\Repository;
 use WpX402\WpX402\Payments\Schema;
 use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Tests\TestCase;
+use function implode;
 use function wp_delete_user;
 use function wp_dequeue_script;
 use function wp_insert_user;
@@ -158,12 +159,15 @@ class LiveTest extends TestCase
         $this->assertFalse(wp_script_is(Live::HANDLE));
         $this->invoke($this->live, 'enqueueScripts', Page::HOOK_SUFFIX);
         $this->assertTrue(wp_script_is(Live::HANDLE));
-        $this->assertContains(
+        $script = implode('', wp_scripts()->get_data(Live::HANDLE, 'before'));
+        $this->assertStringContainsString(
             'window.wpX402Payments = {"handle":"wp-x402-payments","keyLatest":"latest","keyMessage":"message",' .
-            '"keyNetwork":"network"};',
-            wp_scripts()->get_data(Live::HANDLE, 'before'),
+            '"keyNetwork":"network","sound":',
+            $script,
             'The names the script shares with PHP.'
         );
+        $this->assertStringContainsString('payment.mp3', $script);
+        $this->assertFileExists($this->plugin->getPath('assets/audio/payment.mp3'));
     }
 
     /**

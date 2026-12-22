@@ -19,6 +19,8 @@
   const STORAGE_ON = 'wpX402PaymentsLive'
   const STORAGE_SOUND = 'wpX402PaymentsSound'
   const SCROLL = '.wp-x402-scroll'
+  // The recording is as loud as it can be, which is too loud for a notice.
+  const VOLUME = 0.5
 
   const hint = document.getElementById('wp-x402-live-hint')
   const on = document.getElementById('wp-x402-live-on')
@@ -27,6 +29,7 @@
   let audio = null
   let busy = false
   let latest = Number(live.dataset.latest)
+  let recording = null
 
   /** Read a choice kept in this browser. Storage can be off, which throws. */
   const recall = (key, fallback) => {
@@ -48,45 +51,34 @@
   }
 
   /**
-   * Play a cash register: the drawer's two clicks, then its bell, in under a second.
-   * Made here, so there's no sound file to load or license.
-   * @param {BaseAudioContext} context
+   * Get the recording, once: nobody downloads it without asking for the sound.
+   * @returns {Promise<AudioBuffer|null>} Null when it can't be had. The next sound tries again.
    */
-  const ring = (context) => {
-    const start = context.currentTime + 0.02
-    const out = context.createGain()
-    out.gain.value = 0.25
-    out.connect(context.destination)
+  const load = () => {
+    if (!recording) {
+      recording = fetch(shared.sound)
+        .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(response.statusText))))
+        .then((data) => audio.decodeAudioData(data))
+        .catch(() => {
+          recording = null
+          return null
+        })
+    }
+    return recording
+  }
 
-    // Each click is a burst of noise that fades within itself.
-    const noise = context.createBuffer(1, Math.ceil(context.sampleRate * 0.05), context.sampleRate)
-    const samples = noise.getChannelData(0)
-    for (let i = 0; i < samples.length; i++) {
-      samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length) ** 3
+  /** Play the cash register. The message is on the page either way. */
+  const ring = async () => {
+    const buffer = await load()
+    if (!buffer) {
+      return
     }
-    for (const at of [0, 0.09]) {
-      const click = context.createBufferSource()
-      const filter = context.createBiquadFilter()
-      click.buffer = noise
-      filter.type = 'bandpass'
-      filter.frequency.value = 2400
-      click.connect(filter).connect(out)
-      click.start(start + at)
-    }
-
-    // A bell's partials aren't whole multiples of its note, and the higher ones fade sooner.
-    for (const [ratio, volume, seconds] of [[1, 0.5, 0.7], [2.76, 0.25, 0.4], [5.4, 0.12, 0.2]]) {
-      const partial = context.createOscillator()
-      const envelope = context.createGain()
-      const at = start + 0.17
-      partial.frequency.value = 2093 * ratio
-      envelope.gain.setValueAtTime(0, at)
-      envelope.gain.linearRampToValueAtTime(volume, at + 0.004)
-      envelope.gain.exponentialRampToValueAtTime(0.0001, at + seconds)
-      partial.connect(envelope).connect(out)
-      partial.start(at)
-      partial.stop(at + seconds)
-    }
+    const source = audio.createBufferSource()
+    const volume = audio.createGain()
+    source.buffer = buffer
+    volume.gain.value = VOLUME
+    source.connect(volume).connect(audio.destination)
+    source.start()
   }
 
   /** Browsers keep a page silent until it's clicked or typed in. Say so while that's the case. */
@@ -107,6 +99,7 @@
     if (audio.state !== 'running') {
       audio.resume().catch(() => {})
     }
+    load()
     // Without this, the heartbeat stops after 10 minutes without a click; with it, after an hour.
     wp.heartbeat.disableSuspend()
     showHint()
@@ -182,7 +175,7 @@
       latest = news[shared.keyLatest]
       status.textContent = news[shared.keyMessage]
       if (sound.checked && audio && audio.state === 'running') {
-        ring(audio)
+        ring()
       }
     }
     busy = false
@@ -203,7 +196,7 @@
     prepareSound()
     if (sound.checked) {
       await audio.resume().catch(() => {})
-      ring(audio)
+      ring()
     }
   })
 

@@ -79,6 +79,7 @@ class Live extends AbstractContainerProvider
                 'keyLatest' => self::KEY_LATEST,
                 'keyMessage' => self::KEY_MESSAGE,
                 'keyNetwork' => self::KEY_NETWORK,
+                'sound' => $this->getPlugin()->getUrl('assets/audio/payment.mp3'),
             ], JSON_HEX_TAG | JSON_THROW_ON_ERROR)),
             'before'
         );
