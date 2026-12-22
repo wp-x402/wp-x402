@@ -96,6 +96,36 @@ class RepositoryTest extends TestCase
     }
 
     /**
+     * Test what came in after a payment, a network at a time.
+     */
+    public function testGetNewer(): void
+    {
+        $payments = $this->getPayments();
+        $now = new DateTimeImmutable();
+        $network = Testnet::BASE->value;
+        $none = ['latest' => 0, 'count' => 0, 'amount' => 0];
+        $this->assertSame($none, $payments->getNewer([$network], 0));
+        $this->assertSame($none, $payments->getNewer([], 0));
+
+        $payments->add($this->payment(1, 10000, $network, $now));
+        $first = $payments->find([$network], 1)[0]->id;
+        $this->assertSame(['latest' => $first, 'count' => 1, 'amount' => 10000], $payments->getNewer([$network], 0));
+
+        $payments->add($this->payment(1, 20000, $network, $now));
+        $payments->add($this->payment(2, 30000, $network, $now));
+        $newest = $payments->find([$network], 1)[0]->id;
+        $payments->add($this->payment(2, 40000, Mainnet::BASE->value, $now));
+        $this->assertSame(
+            ['latest' => $newest, 'count' => 2, 'amount' => 50000],
+            $payments->getNewer([$network], $first)
+        );
+        $this->assertSame(
+            ['latest' => $newest, 'count' => 0, 'amount' => 0],
+            $payments->getNewer([$network], $newest)
+        );
+    }
+
+    /**
      * Test events are counted by day.
      */
     public function testCount(): void

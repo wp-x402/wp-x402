@@ -78,6 +78,16 @@ readonly class Report
     }
 
     /**
+     * The payments after one, by its ID, and what they add up to.
+     * @param int $latest The ID, or 0 for every payment.
+     * @return array{latest: int, count: int, amount: int}
+     */
+    public function getNewer(int $latest): array
+    {
+        return $this->payments->getNewer($this->getNetworks(), $latest);
+    }
+
+    /**
      * How often each event happened in the last 30 days, on every network.
      * @return array<string, int> By EventType value.
      */

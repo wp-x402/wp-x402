@@ -11,6 +11,17 @@
 
 The dashboard's **x402 Payments** box shows the last 7 and 30 days for the network in the settings.
 
+## Watch payments come in
+
+While the page is open, new payments show up on it by themselves, with a message that says how many came in and what they add up to. If you're reading an older page of payments, only the totals change.
+
+- **Show new payments as they come in** is on. Untick it to stop the page changing.
+- **Play a sound** is off. Tick it to hear a cash register, which plays once to show you. It plays once for each update, however many payments came in.
+
+This browser remembers both choices. After you reload the page, browsers keep it silent until you click or press a key on it, and the page says so.
+
+It checks every 15 seconds while you're using the page, and every two minutes when it's in the background or you've been away for five minutes. It stops after 10 minutes away, or an hour with the sound on, and catches up when you come back. It uses WordPress's heartbeat, so if your host turns that off, or slows it down, the page follows.
+
 ## What's kept
 
 The site logs a payment once it has settled, in its own database: the post, amount, network, payer's wallet, transaction and time, all of which are public on the blockchain. Payments from before the version that added the log aren't in it. None of this is sent to wp-x402.

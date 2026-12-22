@@ -18,6 +18,8 @@ use WpX402\WpX402\Telemetry\EventType;
 
 defined('ABSPATH') || exit;
 
+// Read before the rest: a payment that comes in while this page is made is then news to it, and never missed.
+$latest = $report->getPayments(1)[0]->id ?? 0;
 $all = $report->getTotals();
 $pages = (int)ceil($all[Repository::KEY_COUNT] / Page::PER_PAGE);
 $cards = [
@@ -47,8 +49,28 @@ $dateFormat = sprintf('%s %s', get_option('date_format'), get_option('time_forma
         <?php endforeach; ?>
     </nav>
 
+    <?php // assets/js/payments.js shows these, and replaces what's in each data-wp-x402-live element. ?>
+    <fieldset class="wp-x402-live" id="wp-x402-live" data-latest="<?php echo esc_attr((string)$latest); ?>"
+              data-network="<?php echo esc_attr($report->network); ?>" hidden>
+        <legend><?php esc_html_e('Live updates', 'wp-x402'); ?></legend>
+        <label>
+            <input type="checkbox" id="wp-x402-live-on" checked>
+            <?php esc_html_e('Show new payments as they come in', 'wp-x402'); ?>
+        </label>
+        <label>
+            <input type="checkbox" id="wp-x402-live-sound" aria-describedby="wp-x402-live-hint">
+            <?php esc_html_e('Play a sound', 'wp-x402'); ?>
+        </label>
+        <p class="description" id="wp-x402-live-hint" hidden>
+            <?php
+            esc_html_e('Your browser keeps the sound off until you click or press a key on this page.', 'wp-x402');
+            ?>
+        </p>
+    </fieldset>
+    <p class="wp-x402-live-status" id="wp-x402-live-status" role="status"></p>
+
     <h2><?php esc_html_e('Earnings', 'wp-x402'); ?></h2>
-    <ul class="wp-x402-cards">
+    <ul class="wp-x402-cards" data-wp-x402-live="earnings">
         <?php foreach ($cards as $label => $totals) : ?>
             <li>
                 <?php echo esc_html($label); ?>
@@ -72,6 +94,7 @@ $dateFormat = sprintf('%s %s', get_option('date_format'), get_option('time_forma
         echo esc_html(sprintf(__('Top posts, last %d days', 'wp-x402'), Report::DAYS));
         ?>
     </h2>
+    <div data-wp-x402-live="top-posts">
     <?php if ($topPosts === []) : ?>
         <p><?php esc_html_e('No payments in this time.', 'wp-x402'); ?></p>
     <?php else : ?>
@@ -94,6 +117,7 @@ $dateFormat = sprintf('%s %s', get_option('date_format'), get_option('time_forma
             </tbody>
         </table>
     <?php endif; ?>
+    </div>
 
     <h2>
         <?php
@@ -101,7 +125,7 @@ $dateFormat = sprintf('%s %s', get_option('date_format'), get_option('time_forma
         echo esc_html(sprintf(__('Requests, last %d days (all networks)', 'wp-x402'), Report::DAYS));
         ?>
     </h2>
-    <table class="widefat striped">
+    <table class="widefat striped" data-wp-x402-live="requests">
         <tbody>
         <?php foreach ($labels as $event => $label) : ?>
             <tr>
@@ -113,6 +137,8 @@ $dateFormat = sprintf('%s %s', get_option('date_format'), get_option('time_forma
     </table>
 
     <h2 id="wp-x402-payments"><?php esc_html_e('Payments', 'wp-x402'); ?></h2>
+    <?php // Older pages stay as they are, so payments don't move from under someone reading them. ?>
+    <div<?php echo $page === 1 ? ' data-wp-x402-live="payments"' : ''; ?>>
     <?php if ($all[Repository::KEY_COUNT] === 0) : ?>
         <p><?php esc_html_e('No payments yet. Each one shows here as soon as it settles.', 'wp-x402'); ?></p>
     <?php else : ?>
@@ -187,4 +213,5 @@ $dateFormat = sprintf('%s %s', get_option('date_format'), get_option('time_forma
             </nav>
         <?php endif; ?>
     <?php endif; ?>
+    </div>
 </div>

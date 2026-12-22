@@ -69,6 +69,7 @@ if (is_admin()) {
         ->add(new License\MessageNotices())
         ->add(new License\UsageNotice())
         ->add(new Payments\Export($container))
+        ->add(new Payments\Live($container))
         ->add(new Payments\Page($container))
         ->add(new Payments\Widget($container))
         ->add(new Settings\Agents($container))
