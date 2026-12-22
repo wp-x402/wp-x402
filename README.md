@@ -31,7 +31,7 @@ Free on Testnet. A license for Mainnet.
 ## How it works
 
 ```mermaid
-%%{init: {"themeVariables": {"actorBkg": "#ffcd05", "actorBorder": "#8a6400", "actorTextColor": "#0a0500", "actorLineColor": "#a37800", "noteBkgColor": "#fff8db", "noteBorderColor": "#8a6400", "noteTextColor": "#0a0500"}}}%%
+%%{init: {"sequence": {"mirrorActors": false}, "themeVariables": {"actorBkg": "#ffcd05", "actorBorder": "#8a6400", "actorTextColor": "#0a0500", "actorLineColor": "#a37800", "noteBkgColor": "#fff8db", "noteBorderColor": "#8a6400", "noteTextColor": "#0a0500"}}}%%
 sequenceDiagram
     participant Bot as AI bot
     participant Site as Your site
