@@ -11,6 +11,7 @@ use Psr\Container\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use TheFrosty\WpUtilities\Plugin\DefaultServiceProvider;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
+use WpX402\WpX402\Payments\Repository;
 use WpX402\WpX402\Settings\Factory;
 
 /**
@@ -22,6 +23,7 @@ class ServiceProvider extends DefaultServiceProvider
 {
 
     public const string HTTP_FOUNDATION_REQUEST = 'http.request';
+    public const string PAYMENTS = 'payments';
     public const string WALLET_ADDRESS_VALIDATOR = 'address_validator';
     public const string WP_SETTINGS_API = 'wp_settings_api';
 
@@ -37,6 +39,11 @@ class ServiceProvider extends DefaultServiceProvider
                 $request = $container->get(self::REQUEST);
 
                 return $request instanceof Request ? $request : Request::createFromGlobals();
+            },
+            self::PAYMENTS => static function (): Repository {
+                global $wpdb;
+
+                return new Repository($wpdb);
             },
             self::WALLET_ADDRESS_VALIDATOR => static fn(): WalletAddressValidator => new WalletAddressValidator(
                 CurrencyFactory::createRegistry()

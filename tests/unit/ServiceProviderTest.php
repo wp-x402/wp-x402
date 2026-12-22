@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use Symfony\Component\HttpFoundation\Request;
 use TheFrosty\WpUtilities\Plugin\ContainerWriter;
 use TheFrosty\WpUtilities\Plugin\DefaultServiceProvider;
+use WpX402\WpX402\Payments\Repository;
 use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\Factory;
 
@@ -22,6 +23,7 @@ use WpX402\WpX402\Settings\Factory;
  */
 #[CoversClass(ServiceProvider::class)]
 #[UsesClass(Factory::class)]
+#[UsesClass(Repository::class)]
 class ServiceProviderTest extends TestCase
 {
 
@@ -42,6 +44,7 @@ class ServiceProviderTest extends TestCase
             $container->get(DefaultServiceProvider::REQUEST),
             $container->get(ServiceProvider::HTTP_FOUNDATION_REQUEST)
         );
+        $this->assertInstanceOf(Repository::class, $container->get(ServiceProvider::PAYMENTS));
         $this->assertInstanceOf(
             WalletAddressValidator::class,
             $container->get(ServiceProvider::WALLET_ADDRESS_VALIDATOR)

@@ -14,6 +14,8 @@ use TheFrosty\WpUtilities\Plugin\PluginFactory;
 use WpX402\WpX402\License\Answer;
 use WpX402\WpX402\License\License;
 use WpX402\WpX402\License\Status;
+use WpX402\WpX402\Payments\Repository;
+use WpX402\WpX402\Payments\Schema;
 use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\General;
 use WpX402\WpX402\Settings\Misc;
@@ -82,6 +84,21 @@ class TestCase extends PhpUnitTestCase
     protected function setMiscSettings(array $settings): void
     {
         update_option(Misc::SECTION_ID, $settings);
+    }
+
+    /**
+     * The payments log, empty.
+     * @return Repository
+     */
+    protected function getPayments(): Repository
+    {
+        global $wpdb;
+
+        Schema::install();
+        $wpdb->query($wpdb->prepare('DELETE FROM %i', Schema::getTable(Schema::TABLE_DAILY)));
+        $wpdb->query($wpdb->prepare('DELETE FROM %i', Schema::getTable(Schema::TABLE_PAYMENTS)));
+
+        return new Repository($wpdb);
     }
 
     /**

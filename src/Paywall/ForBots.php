@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Paywall;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use JsonException;
 use WP_Error;
 use WP_Http;
@@ -11,6 +13,8 @@ use WpX402\WpX402\Api\Api;
 use WpX402\WpX402\Api\Bots;
 use WpX402\WpX402\License\License;
 use WpX402\WpX402\Models\PaymentRequired;
+use WpX402\WpX402\Payments\Payment;
+use WpX402\WpX402\Payments\Repository;
 use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\Setting;
 use WpX402\WpX402\Telemetry\EventType;
@@ -30,6 +34,7 @@ use function is_wp_error;
 use function json_decode;
 use function json_encode;
 use function max;
+use function sanitize_text_field;
 use function sprintf;
 use function status_header;
 use function strip_tags;
@@ -155,6 +160,7 @@ class ForBots extends AbstractPaywall
                     ),
                 ]
             );
+            $this->getPayments()?->count(EventType::REQUIRED);
             // Telemetry: Impression.
             telemetry(EventType::REQUIRED);
             exitOrThrow();
@@ -203,6 +209,8 @@ class ForBots extends AbstractPaywall
                 Access::grant($post->ID, $response);
                 $response->send();
 
+                // The payment has settled and the payer has the post: log it.
+                $this->logPayment($post->ID, $payment_required, $settled);
                 // Telemetry: Success.
                 telemetry(EventType::SUCCESS);
                 exitOrThrow();
@@ -238,9 +246,34 @@ class ForBots extends AbstractPaywall
             ]
         );
 
+        $this->getPayments()?->count(EventType::FAILED);
         // Telemetry: Failed.
         telemetry(EventType::FAILED);
         exitOrThrow();
+    }
+
+    /**
+     * Log a settled payment, and count it. The amount is what the site asked for: x402's `exact` scheme settles
+     * exactly that.
+     * @param int $postId
+     * @param PaymentRequired $paymentRequired
+     * @param array<mixed> $settled The facilitator's settlement.
+     */
+    protected function logPayment(int $postId, PaymentRequired $paymentRequired, array $settled): void
+    {
+        $accepts = $paymentRequired->getAccepts()[0];
+        $payments = $this->getPayments();
+        $payments?->count(EventType::SUCCESS);
+        $payments?->add(
+            new Payment(
+                $postId,
+                (int)$accepts->getAmount(),
+                $accepts->getNetwork(),
+                sanitize_text_field(is_string($settled['payer'] ?? null) ? $settled['payer'] : ''),
+                sanitize_text_field(is_string($settled['transaction'] ?? null) ? $settled['transaction'] : ''),
+                new DateTimeImmutable('now', new DateTimeZone(Repository::TIMEZONE))
+            )
+        );
     }
 
     /**
@@ -348,5 +381,16 @@ class ForBots extends AbstractPaywall
             ),
             Api::PAYMENT_SIGNATURE => $signature,
         ];
+    }
+
+    /**
+     * The payments log.
+     * @return Repository|null
+     */
+    private function getPayments(): ?Repository
+    {
+        $payments = $this->getContainer()?->get(ServiceProvider::PAYMENTS);
+
+        return $payments instanceof Repository ? $payments : null;
     }
 }
