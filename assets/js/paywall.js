@@ -5,6 +5,9 @@
  * `exact` scheme on EVM networks: the wallet signs an EIP-3009 `TransferWithAuthorization` for the USDC amount,
  * and the signed PaymentPayload is sent back to the post's URL in the `PAYMENT-SIGNATURE` header. The server
  * verifies and settles it, then sets the reader's access cookie, so the page is reloaded to show the post.
+ *
+ * A payment can be slow to confirm. Until its outcome is known, the same signed payment is sent again, which can't
+ * charge the reader twice, and they're never asked to sign another.
  */
 (() => {
   'use strict'
@@ -14,6 +17,10 @@
   const EVM_NAMESPACE = 'eip155:'
   // Allow for clock drift between the reader's device and the chain, as the x402 clients do.
   const VALID_AFTER_SECONDS = 600
+  const HTTP_ACCEPTED = 202
+  const HTTP_SERVER_ERROR = 500
+  const RETRY_SECONDS = 5
+  const TRIES = 6
   const i18n = window.wpX402Paywall || {}
 
   const TYPES = {
@@ -56,13 +63,13 @@
     )
 
   /**
-   * Sign the payment with the wallet, and send it to the post's URL.
+   * Sign the payment with the wallet.
    * @param {object} required The PaymentRequired object.
    * @param {object} accepted The requirement being paid.
    * @param {function(string, string=): void} setStatus
-   * @returns {Promise<void>}
+   * @returns {Promise<string>} The PAYMENT-SIGNATURE header.
    */
-  const pay = async (required, accepted, setStatus) => {
+  const sign = async (required, accepted, setStatus) => {
     const { ethereum } = window
     const chainId = Number(accepted.network.slice(EVM_NAMESPACE.length))
 
@@ -102,27 +109,55 @@
       ]
     })
 
-    setStatus(i18n.verifying, 'verifying')
-    const response = await fetch(required.resource.url, {
-      credentials: 'same-origin',
-      headers: {
-        Accept: 'application/json',
-        [HEADER]: encode({
-          x402Version: required.x402Version,
-          resource: required.resource,
-          accepted,
-          payload: { signature, authorization },
-          extensions: {}
-        })
-      }
+    return encode({
+      x402Version: required.x402Version,
+      resource: required.resource,
+      accepted,
+      payload: { signature, authorization },
+      extensions: {}
     })
+  }
 
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}))
-      throw new Error(body.error || i18n.failed)
+  /**
+   * Send the payment to the post's URL, until the site says whether it went through.
+   * No answer, a server error and a 202 all mean it may have.
+   * @param {object} required The PaymentRequired object.
+   * @param {string} payment The PAYMENT-SIGNATURE header.
+   * @param {function(string, string=): void} setStatus
+   * @returns {Promise<boolean>} Whether it's paid: false when that isn't known yet.
+   * @throws {Error} When the payment was refused.
+   */
+  const send = async (required, payment, setStatus) => {
+    setStatus(i18n.verifying, 'verifying')
+    for (let tries = 1; tries <= TRIES; tries++) {
+      const response = await fetch(required.resource.url, {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json', [HEADER]: payment }
+      }).catch(() => null)
+
+      if (response && response.status !== HTTP_ACCEPTED && response.status < HTTP_SERVER_ERROR) {
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}))
+          throw new Error(body.error || i18n.failed)
+        }
+        return true
+      }
+
+      setStatus(i18n.confirming, 'verifying')
+      if (tries < TRIES) {
+        const seconds = Number(response && response.headers.get('Retry-After')) || RETRY_SECONDS
+        await new Promise((resolve) => setTimeout(resolve, seconds * 1000))
+      }
     }
 
-    // Paid: the response set the access cookie, so the page now renders the whole post. It starts with an element of
+    return false
+  }
+
+  /**
+   * Show the post, once it's paid.
+   */
+  const unlock = () => {
+    // The response set the access cookie, so the page now renders the whole post. It starts with an element of
     // this ID (ForHumans::UNLOCKED_ID), which moves a keyboard or screen reader there instead of to the page's top.
     if (i18n.unlocked) {
       window.location.hash = i18n.unlocked
@@ -160,18 +195,30 @@
       return
     }
 
+    const label = button.textContent
+    // The signed payment, until its outcome is known.
+    let payment = null
+
     button.hidden = false
     button.addEventListener('click', async () => {
       button.disabled = true
       try {
-        await pay(required, accepted, setStatus)
-      } catch (error) {
-        setStatus((error && error.message) || i18n.failed, 'failed')
-        button.disabled = false
-        // Disabling the button dropped its focus, unless the reader has moved on.
-        if (document.activeElement === document.body) {
-          button.focus()
+        payment = payment || (await sign(required, accepted, setStatus))
+        if (await send(required, payment, setStatus)) {
+          unlock()
+          return
         }
+        setStatus(i18n.unconfirmed, 'pending')
+        button.textContent = i18n.check
+      } catch (error) {
+        payment = null
+        setStatus((error && error.message) || i18n.failed, 'failed')
+        button.textContent = label
+      }
+      button.disabled = false
+      // Disabling the button dropped its focus, unless the reader has moved on.
+      if (document.activeElement === document.body) {
+        button.focus()
       }
     })
   }
