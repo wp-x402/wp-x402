@@ -45,6 +45,7 @@ $container = $plugin->getContainer();
 $plugin
     ->add(new DisablePluginUpdateCheck())
     ->add(new License\Cron())
+    ->add(new Payments\Schema())
     ->add(new Paywall\Meta\Category($container))
     ->add(new Paywall\Meta\Post($container))
     ->add(new Paywall\ForBots($container))

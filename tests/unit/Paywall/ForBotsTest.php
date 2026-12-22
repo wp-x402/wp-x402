@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace WpX402\WpX402\Tests\Paywall;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use Symfony\Component\HttpFoundation\Request;
 use TheFrosty\WpUtilities\Exceptions\TerminationException;
-use WpX402\WpX402\License\Answer;
 use WpX402\WpX402\Api\Api;
 use WpX402\WpX402\Api\Bots;
+use WpX402\WpX402\License\Answer;
 use WpX402\WpX402\License\License;
 use WpX402\WpX402\License\PaidRequests;
 use WpX402\WpX402\License\Status;
@@ -20,14 +21,20 @@ use WpX402\WpX402\Models\PaymentRequired\Accepts;
 use WpX402\WpX402\Models\PaymentRequired\UrlResource;
 use WpX402\WpX402\Networks\Mainnet;
 use WpX402\WpX402\Networks\Testnet;
+use WpX402\WpX402\Payments\Payment;
+use WpX402\WpX402\Payments\Repository;
+use WpX402\WpX402\Payments\Schema;
 use WpX402\WpX402\Paywall\AbstractPaywall;
 use WpX402\WpX402\Paywall\Access;
 use WpX402\WpX402\Paywall\Entitlement;
 use WpX402\WpX402\Paywall\ForBots;
+use WpX402\WpX402\ServiceProvider;
 use WpX402\WpX402\Settings\General;
 use WpX402\WpX402\Settings\Setting;
+use WpX402\WpX402\Telemetry\EventType;
 use WpX402\WpX402\Tests\TestCase;
 use function add_filter;
+use function array_values;
 use function base64_decode;
 use function base64_encode;
 use function json_decode;
@@ -57,10 +64,15 @@ use const JSON_THROW_ON_ERROR;
 #[UsesClass(License::class)]
 #[UsesClass(Answer::class)]
 #[UsesClass(PaidRequests::class)]
+#[UsesClass(Payment::class)]
+#[UsesClass(Repository::class)]
+#[UsesClass(Schema::class)]
+#[UsesClass(ServiceProvider::class)]
 class ForBotsTest extends TestCase
 {
 
     private const string EVM_WALLET = '0x209693Bc6afc0C5328bA36FaF03C514EF312287C';
+    private const int POST_ID = 42;
 
     /**
      * Setup.
@@ -279,6 +291,30 @@ class ForBotsTest extends TestCase
         $this->assertSame('https://api.wp-x402.com/settle', $this->requests[0]['url']);
         $body = json_decode($this->requests[0]['args']['body'], true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame(Api::ACTION_SETTLE, $body[Api::ACTION]);
+    }
+
+    /**
+     * Test logPayment() keeps what the site asked for and who paid, and counts the payment.
+     */
+    public function testLogPayment(): void
+    {
+        $payments = $this->getPayments();
+        $paywall = new ForBots();
+        $payment_required = $this->invoke($paywall, 'getPaymentRequired', 'https://example.org/post/');
+        $settled = ['success' => true, 'transaction' => '0x1234', 'payer' => ['not a string']];
+
+        $this->invoke($paywall, 'logPayment', self::POST_ID, $payment_required, $settled);
+        $this->assertSame([], $payments->find([Testnet::BASE->value], 10), 'Without a container, nothing is logged.');
+
+        $paywall->setContainer($this->getContainer());
+        $this->invoke($paywall, 'logPayment', self::POST_ID, $payment_required, $settled);
+        [$payment] = $payments->find([Testnet::BASE->value], 10);
+        $this->assertSame(self::POST_ID, $payment->postId);
+        $this->assertSame(10000, $payment->amount);
+        $this->assertSame('0x1234', $payment->transaction);
+        $this->assertSame('', $payment->payer);
+        $today = $payments->getDaily(new DateTimeImmutable('-1 day'));
+        $this->assertSame([[EventType::SUCCESS->value => 1]], array_values($today));
     }
 
     /**
