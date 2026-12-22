@@ -22,6 +22,7 @@ class Misc extends AbstractContainerProvider
 
     use ValidateSetting;
 
+    public const string DELETE_DATA = 'delete_data';
     public const string MESSAGES = 'messages';
     public const string SECTION_ID = Factory::PREFIX . 'misc_settings';
     public const string STYLES = 'paywall_styles';
@@ -113,6 +114,20 @@ class Misc extends AbstractContainerProvider
                     'It never has its address, license key, wallet, prices or posts.',
                     'wp-x402'
                 ),
+                SettingField::DEFAULT => 'off',
+                SettingField::TYPE => FieldTypes::FIELD_TYPE_CHECKBOX,
+                SettingField::SECTION_ID => $settings_section_id,
+            ])
+        );
+
+        $field_manager->addField(
+            new SettingField([
+                SettingField::NAME => self::DELETE_DATA,
+                SettingField::LABEL => esc_html__('Delete everything with the plugin', 'wp-x402'),
+                SettingField::DESC => esc_html__(
+                    'Check this to delete the settings, license key and payments log when you delete the plugin.',
+                    'wp-x402'
+                ) . ' ' . esc_html__('Download your payments first, if you need them for your records.', 'wp-x402'),
                 SettingField::DEFAULT => 'off',
                 SettingField::TYPE => FieldTypes::FIELD_TYPE_CHECKBOX,
                 SettingField::SECTION_ID => $settings_section_id,

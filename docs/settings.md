@@ -105,3 +105,9 @@ It never has the site's address, license key, wallet, prices, posts or anything 
 **Messages from wp-x402.** News and notices from wp-x402.com, such as a release or planned maintenance, come with the daily license check, which also sends the newest message ID the site has, and nothing else; new ones arrive within a day. These settings always show every current message, dismissed or not, by the **Save All Changes** button. A message wp-x402.com ends goes away with the next check.
 
 **Show messages from wp-x402 across wp-admin** also shows them to administrators as notices on every other wp-admin screen. It's off unless you tick it. Each of those notices has a **Dismiss** button.
+
+**Delete everything with the plugin** deletes the settings, license key, payments log, and the paywall choices on posts and categories when you delete the plugin, and takes the site off its license. It's off unless you tick it, so deleting the plugin to install it another way loses nothing. [Download your payments](payments.md) first if you need them for your records.
+
+## Your privacy policy
+
+**Settings → Privacy → Policy Guide** has text to copy about paying for posts: what's kept about a payment, who handles it, that it's on a public blockchain, and the cookie that remembers it. It's a starting point, not legal advice.

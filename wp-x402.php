@@ -65,6 +65,7 @@ $plugin
 
 if (is_admin()) {
     $plugin
+        ->add(new Admin\PrivacyPolicy())
         ->add(new License\MessageNotices())
         ->add(new License\UsageNotice())
         ->add(new Payments\Export($container))
