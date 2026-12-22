@@ -19,3 +19,6 @@ jobs:
 
       - name: Run typos
         uses: thefrosty/wp-utilities-dev/actions/typos@main
+        with:
+          # A sound's author, in assets/audio/credits.txt.
+          extend_identifiers: 'CapsLok'
