@@ -12,6 +12,12 @@ Paste the license key from your wp-x402.com purchase into **License Key** and sa
 
 **Testnet needs no license.** Any site can try the plugin on Testnet: the API serves it as a trial, limited to a number of requests an hour per server, and answers 429 past that. A valid license lifts the limit on Testnet too.
 
+## Is it working?
+
+**Tools → Site Health** has a test for the paywall. It says when the paywall is off and why (a wallet address that isn't valid, or Mainnet without an active license), when payments are paused for the month, and when a Mainnet site doesn't use HTTPS, which browser wallets need.
+
+Its **Info** tab has an **x402 paywall** section with the version, settings and license status, for a support request. The wallet address is shortened, and the license key isn't in it.
+
 ## General
 
 | Setting | What it does | Default |
