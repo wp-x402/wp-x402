@@ -59,6 +59,7 @@ CI (`.github/workflows/main.yml`) runs PHPUnit and PHP_CodeSniffer on PHP 8.4 an
 | `src/Api/` | The calls to the API, and the bot agent list |
 | `src/License/` | The store's license client, the saved license and the daily check |
 | `src/Settings/` | The settings page sections |
+| `src/Telemetry/` | The daily report a site sends when it allows telemetry |
 | `src/Networks/` | Testnet and Mainnet |
 | `src/ServiceProvider.php` | The shared services |
 

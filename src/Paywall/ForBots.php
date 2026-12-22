@@ -45,7 +45,6 @@ use function time;
 use function wp_remote_retrieve_body;
 use function wp_remote_retrieve_response_code;
 use function WpX402\WpX402\setHeader;
-use function WpX402\WpX402\telemetry;
 use const JSON_THROW_ON_ERROR;
 
 /**
@@ -161,8 +160,6 @@ class ForBots extends AbstractPaywall
                 ]
             );
             $this->getPayments()?->count(EventType::REQUIRED);
-            // Telemetry: Impression.
-            telemetry(EventType::REQUIRED);
             exitOrThrow();
         }
 
@@ -211,8 +208,6 @@ class ForBots extends AbstractPaywall
 
                 // The payment has settled and the payer has the post: log it.
                 $this->logPayment($post->ID, $payment_required, $settled);
-                // Telemetry: Success.
-                telemetry(EventType::SUCCESS);
                 exitOrThrow();
             }
 
@@ -247,8 +242,6 @@ class ForBots extends AbstractPaywall
         );
 
         $this->getPayments()?->count(EventType::FAILED);
-        // Telemetry: Failed.
-        telemetry(EventType::FAILED);
         exitOrThrow();
     }
 
