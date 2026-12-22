@@ -14,7 +14,7 @@ Key features include:
 - Payment verification using blockchain-based payment systems
 - Integration with WordPress post and category paywall settings
 - License validation against the wp-x402.com store's `/api/x402` license API
-- Telemetry for tracking payment attempts and success/failure rates
+- A payments log (Tools → x402 Payments), and an opt-in, anonymous daily telemetry report
 
 ## Architecture and Structure
 

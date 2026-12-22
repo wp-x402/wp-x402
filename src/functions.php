@@ -8,8 +8,6 @@ use TheFrosty\WpUtilities\Utils\Anonymizer;
 use WpX402\WpX402\Api\Api;
 use WpX402\WpX402\Middleware\Middleware;
 use WpX402\WpX402\Middleware\Rejection;
-use WpX402\WpX402\Settings\Setting;
-use WpX402\WpX402\Telemetry\EventType;
 use function header;
 use function headers_sent;
 use function sprintf;
@@ -61,27 +59,4 @@ function setHeader(string $message): void
     if (!headers_sent()) {
         header(sprintf('%s: %s', Api::HEADER_X_402, $message));
     }
-}
-
-/**
- * Telemetry API: tell wp-x402 that an event happened, when the site allows it. It's sent once the visitor has
- * their response, and doesn't wait for an answer. It never carries a payment's details: no signature, transaction,
- * wallet, price or post.
- * @param EventType $event_type
- * @throws \JsonException
- */
-function telemetry(EventType $event_type): void
-{
-    if (!Setting::allowTelemetry()) {
-        return;
-    }
-
-    $data = [
-        Api::ACTION => Api::ACTION_COLLECT,
-        'uuid' => anonymizer()->uuid(),
-        'event_type' => $event_type->value,
-        'project_type' => 'wordpress-plugin',
-    ];
-
-    Api::wpRemote(Api::getApiUrl(Api::ACTION_COLLECT), $data, ['blocking' => false, 'timeout' => 1]);
 }

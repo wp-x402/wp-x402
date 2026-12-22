@@ -89,9 +89,15 @@ class Misc extends AbstractContainerProvider
                 SettingField::NAME => self::TELEMETRY,
                 SettingField::LABEL => esc_html__('Allow telemetry', 'wp-x402'),
                 SettingField::DESC => esc_html__(
-                    'Check this to tell wp-x402 when a payment is asked for, made or fails on this site.',
+                    'Check this to send wp-x402 an anonymous report once a day.',
                     'wp-x402'
-                ) . ' ' . esc_html__('It never includes wallets, transactions, prices or posts.', 'wp-x402'),
+                ) . ' ' . esc_html__(
+                    'It has this site\'s versions (plugin, WordPress, PHP, database, server) and payment counts.',
+                    'wp-x402'
+                ) . ' ' . esc_html__(
+                    'It never has its address, license key, wallet, prices or posts.',
+                    'wp-x402'
+                ),
                 SettingField::DEFAULT => 'off',
                 SettingField::TYPE => FieldTypes::FIELD_TYPE_CHECKBOX,
                 SettingField::SECTION_ID => $settings_section_id,

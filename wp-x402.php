@@ -51,6 +51,7 @@ $plugin
     ->add(new Paywall\ForBots($container))
     ->add(new Paywall\ForHumans($container))
     ->add(new Paywall\ForRestAndFeeds($container))
+    ->add(new Telemetry\Reporter($container))
     ->addOnHook(Middleware\Middleware::class, 'rest_api_init')
     // Updates come from this repo's GitHub releases (the release zip asset), checked in the admin and on cron.
     ->addOnCondition(
@@ -82,3 +83,4 @@ add_action('init', static function () use ($plugin): void {
 $plugin->initialize();
 
 register_deactivation_hook(__FILE__, [License\Cron::class, 'unschedule']);
+register_deactivation_hook(__FILE__, [Telemetry\Reporter::class, 'unschedule']);
