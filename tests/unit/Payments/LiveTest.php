@@ -23,6 +23,7 @@ use function wp_delete_user;
 use function wp_dequeue_script;
 use function wp_insert_user;
 use function wp_script_is;
+use function wp_scripts;
 use function wp_set_current_user;
 use const ABSPATH;
 
@@ -157,6 +158,12 @@ class LiveTest extends TestCase
         $this->assertFalse(wp_script_is(Live::HANDLE));
         $this->invoke($this->live, 'enqueueScripts', Page::HOOK_SUFFIX);
         $this->assertTrue(wp_script_is(Live::HANDLE));
+        $this->assertContains(
+            'window.wpX402Payments = {"handle":"wp-x402-payments","keyLatest":"latest","keyMessage":"message",' .
+            '"keyNetwork":"network"};',
+            wp_scripts()->get_data(Live::HANDLE, 'before'),
+            'The names the script shares with PHP.'
+        );
     }
 
     /**

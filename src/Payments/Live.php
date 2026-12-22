@@ -17,8 +17,12 @@ use function is_string;
 use function max;
 use function number_format_i18n;
 use function sprintf;
+use function wp_add_inline_script;
 use function wp_date;
 use function wp_enqueue_script;
+use function wp_json_encode;
+use const JSON_HEX_TAG;
+use const JSON_THROW_ON_ERROR;
 use const WpX402\WpX402\VERSION;
 
 /**
@@ -36,6 +40,11 @@ class Live extends AbstractContainerProvider
     public const string KEY_LATEST = 'latest';
     public const string KEY_MESSAGE = 'message';
     public const string KEY_NETWORK = 'network';
+
+    /**
+     * The global the script reads these from.
+     */
+    public const string SCRIPT_OBJECT = 'wpX402Payments';
 
     /**
      * Add class hooks.
@@ -62,6 +71,16 @@ class Live extends AbstractContainerProvider
             ['heartbeat'],
             VERSION,
             ['in_footer' => true]
+        );
+        wp_add_inline_script(
+            self::HANDLE,
+            sprintf('window.%s = %s;', self::SCRIPT_OBJECT, wp_json_encode([
+                'handle' => self::HANDLE,
+                'keyLatest' => self::KEY_LATEST,
+                'keyMessage' => self::KEY_MESSAGE,
+                'keyNetwork' => self::KEY_NETWORK,
+            ], JSON_HEX_TAG | JSON_THROW_ON_ERROR)),
+            'before'
         );
     }
 

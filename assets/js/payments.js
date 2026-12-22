@@ -8,14 +8,13 @@
 (() => {
   'use strict'
 
-  const { wp } = window
+  // The names PHP and this script share (Payments\Live).
+  const { wp, wpX402Payments: shared } = window
   const live = document.getElementById('wp-x402-live')
-  if (!live || !wp || !wp.heartbeat || !wp.hooks) {
+  if (!live || !shared || !wp || !wp.heartbeat || !wp.hooks) {
     return
   }
 
-  // Payments\Live::HANDLE
-  const HANDLE = 'wp-x402-payments'
   const INTERVAL_SECONDS = 15
   const STORAGE_ON = 'wpX402PaymentsLive'
   const STORAGE_SOUND = 'wpX402PaymentsSound'
@@ -162,16 +161,16 @@
   }
 
   // Ask with each heartbeat, unless updates are off.
-  wp.hooks.addAction('heartbeat.send', HANDLE, (data) => {
+  wp.hooks.addAction('heartbeat.send', shared.handle, (data) => {
     if (on.checked) {
-      data[HANDLE] = { latest, network: live.dataset.network }
+      data[shared.handle] = { [shared.keyLatest]: latest, [shared.keyNetwork]: live.dataset.network }
     }
   })
 
   // One update, one message and one sound, however many payments came in. If the page can't be fetched, `latest` stays
   // as it was, so the next heartbeat tries again.
-  wp.hooks.addAction('heartbeat.tick', HANDLE, async (response) => {
-    const news = response && response[HANDLE]
+  wp.hooks.addAction('heartbeat.tick', shared.handle, async (response) => {
+    const news = response && response[shared.handle]
     if (!news || busy || !on.checked) {
       return
     }
@@ -180,8 +179,8 @@
     // Emptied first, so the same words twice are still announced.
     status.textContent = ''
     if (await refresh().catch(() => false)) {
-      latest = news.latest
-      status.textContent = news.message
+      latest = news[shared.keyLatest]
+      status.textContent = news[shared.keyMessage]
       if (sound.checked && audio && audio.state === 'running') {
         ring(audio)
       }
