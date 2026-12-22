@@ -34,7 +34,9 @@ use function str_replace;
 use function strpos;
 use function substr;
 use function wp_enqueue_script;
+use function wp_enqueue_style;
 use function wp_localize_script;
+use function wp_style_add_data;
 use function wp_trim_words;
 use function wpautop;
 use const JSON_THROW_ON_ERROR;
@@ -85,6 +87,11 @@ class ForHumans extends AbstractPaywall
     public const string SETTINGS_PATH = 'options-general.php?page=%s';
 
     /**
+     * The paywall stylesheet's handle.
+     */
+    public const string STYLE_HANDLE = 'wp-x402-paywall';
+
+    /**
      * The "more" tag in a post's raw content.
      */
     private const string MORE_TAG = '<!--more';
@@ -96,6 +103,7 @@ class ForHumans extends AbstractPaywall
     {
         $this->addAction('template_redirect', [$this, 'templateRedirect']);
         $this->addAction('wp_enqueue_scripts', [$this, 'enqueueScripts']);
+        $this->addAction('wp_enqueue_scripts', [$this, 'enqueueStyle']);
         $this->addFilter('the_content', [$this, 'theContent']);
         $this->addFilter('get_the_excerpt', [$this, 'getTheExcerpt'], 20, 2);
     }
@@ -141,6 +149,27 @@ class ForHumans extends AbstractPaywall
             'unsupported' => esc_html__('This network can\'t be paid from the browser yet.', 'wp-x402'),
             'verifying' => esc_html__('Verifying your payment…', 'wp-x402'),
         ]);
+    }
+
+    /**
+     * Load the paywall's stylesheet on a post that shows the paywall, or the editor notice in its place. WordPress puts
+     * a stylesheet this small in the page itself, so it isn't another request.
+     */
+    protected function enqueueStyle(): void
+    {
+        $post = get_post();
+        if (
+            !is_singular() ||
+            !$post instanceof WP_Post ||
+            !apply_filters('wp_x402_paywall_styles', Setting::stylesPaywall(), $post) ||
+            !($this->showsEditorNotice($post) || $this->isPaywallActive($post))
+        ) {
+            return;
+        }
+
+        $path = 'assets/css/paywall.css';
+        wp_enqueue_style(self::STYLE_HANDLE, $this->getPlugin()->getUrl($path), [], VERSION);
+        wp_style_add_data(self::STYLE_HANDLE, 'path', $this->getPlugin()->getPath($path));
     }
 
     /**
@@ -337,7 +366,7 @@ class ForHumans extends AbstractPaywall
         $payment_required = $this->getPaymentRequired((string)get_permalink($post));
         $html = sprintf(
             '<div class="wp-x402-paywall" data-payment-required="%1$s"><p><strong>%2$s</strong></p><p>%3$s</p>' .
-            '<p><button type="button" class="wp-x402-paywall__pay" hidden>%4$s</button></p>' .
+            '<p><button type="button" class="wp-x402-paywall__pay wp-element-button" hidden>%4$s</button></p>' .
             '<p class="wp-x402-paywall__status" role="status" aria-live="polite"></p></div>',
             esc_attr(base64_encode(json_encode($payment_required->toArray(), JSON_THROW_ON_ERROR))),
             esc_html__('Keep reading', 'wp-x402'),

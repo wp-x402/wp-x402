@@ -59,14 +59,14 @@
    * Sign the payment with the wallet, and send it to the post's URL.
    * @param {object} required The PaymentRequired object.
    * @param {object} accepted The requirement being paid.
-   * @param {function(string): void} setStatus
+   * @param {function(string, string=): void} setStatus
    * @returns {Promise<void>}
    */
   const pay = async (required, accepted, setStatus) => {
     const { ethereum } = window
     const chainId = Number(accepted.network.slice(EVM_NAMESPACE.length))
 
-    setStatus(i18n.paying)
+    setStatus(i18n.paying, 'paying')
     const [from] = await ethereum.request({ method: 'eth_requestAccounts' })
     if (Number(await ethereum.request({ method: 'eth_chainId' })) !== chainId) {
       await ethereum.request({
@@ -102,7 +102,7 @@
       ]
     })
 
-    setStatus(i18n.verifying)
+    setStatus(i18n.verifying, 'verifying')
     const response = await fetch(required.resource.url, {
       credentials: 'same-origin',
       headers: {
@@ -133,7 +133,9 @@
   const init = (paywall) => {
     const button = paywall.querySelector('.wp-x402-paywall__pay')
     const status = paywall.querySelector('.wp-x402-paywall__status')
-    const setStatus = (message) => {
+    // The state is for styles: the message says the same in words, and the live region announces it.
+    const setStatus = (message, state = '') => {
+      paywall.dataset.state = state
       status.textContent = message || ''
     }
 
@@ -160,7 +162,7 @@
       try {
         await pay(required, accepted, setStatus)
       } catch (error) {
-        setStatus((error && error.message) || i18n.failed)
+        setStatus((error && error.message) || i18n.failed, 'failed')
         button.disabled = false
       }
     })

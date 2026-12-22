@@ -40,6 +40,15 @@ class Setting
     }
 
     /**
+     * Should the plugin style the paywall? It does unless the site turns that off to use its own styles.
+     * @return bool
+     */
+    public static function stylesPaywall(): bool
+    {
+        return self::getMiscSetting(Misc::STYLES, 'on') === 'on';
+    }
+
+    /**
      * Get allowed accounts.
      * @return array
      */
