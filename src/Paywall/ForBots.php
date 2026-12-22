@@ -26,6 +26,7 @@ use function get_post;
 use function get_the_date;
 use function get_the_ID;
 use function get_the_title;
+use function ignore_user_abort;
 use function is_array;
 use function is_attachment;
 use function is_singular;
@@ -57,6 +58,11 @@ class ForBots extends AbstractPaywall
     public const string HEADER_RETRY_AFTER = 'Retry-After';
     public const string KEY_RESETS = 'resets';
     public const string KEY_RETRY_AFTER = 'retry_after';
+
+    /**
+     * Seconds until a payer should ask about a payment that hasn't confirmed.
+     */
+    public const int PENDING_RETRY = 5;
 
     /**
      * Add class hooks.
@@ -163,8 +169,13 @@ class ForBots extends AbstractPaywall
             exitOrThrow();
         }
 
-        // Scenario B: Verify Payment Hash.
-        $response = $this->facilitate(Api::ACTION_VERIFY, $payment_required, $paymentSignature);
+        // Scenario B: Verify Payment Hash, unless it's one that was verified and is still settling.
+        $post_id = (int)get_the_ID();
+        $pending = new PendingPayments();
+        $remembered = $pending->has($paymentSignature, $post_id);
+        $response = $remembered ?
+            [] :
+            $this->facilitate(Api::ACTION_VERIFY, $payment_required, $paymentSignature);
 
         if (is_wp_error($response)) {
             status_header(WP_Http::BAD_REQUEST);
@@ -179,7 +190,7 @@ class ForBots extends AbstractPaywall
         $response_code = wp_remote_retrieve_response_code($response);
         $verification = self::getJsonBody($response);
 
-        if (self::isPaymentValid($response)) {
+        if ($remembered || self::isPaymentValid($response)) {
             $post = get_post();
             $data = [
                 'status' => 'paid',
@@ -192,7 +203,9 @@ class ForBots extends AbstractPaywall
             $data = apply_filters('wp_x402_response_data', $data, $post);
 
             // Settle once the resource is ready and before responding (x402's "verify, serve, settle"):
-            // verifying alone doesn't move any funds.
+            // verifying alone doesn't move any funds. From here the payer may have paid, so the request finishes, and
+            // the payment is logged, even if they close the page.
+            ignore_user_abort(true);
             $settlement = $this->facilitate(Api::ACTION_SETTLE, $payment_required, $paymentSignature);
             if (!is_wp_error($settlement)) {
                 $this->maybeSendTooManyRequests($settlement);
@@ -205,17 +218,23 @@ class ForBots extends AbstractPaywall
                 // Keep the payer's access, so a reader isn't charged again when the page reloads.
                 Access::grant($post->ID, $response);
                 $response->send();
+                $pending->remove($paymentSignature);
 
                 // The payment has settled and the payer has the post: log it.
                 $this->logPayment($post->ID, $payment_required, $settled);
                 exitOrThrow();
             }
 
+            $body = is_wp_error($settlement) ? [] : self::getJsonBody($settlement);
+            if (PendingPayments::isPending($settlement, $body, $remembered)) {
+                $pending->add($paymentSignature, $post_id);
+                $this->sendPending($body['transaction'] ?? null);
+            }
+            $pending->remove($paymentSignature);
+
             // Settlement failed: report its reason below.
-            $response_code = is_wp_error($settlement) ? 0 : wp_remote_retrieve_response_code($settlement);
-            $verification = is_wp_error($settlement) ?
-                ['error' => $settlement->get_error_message()] :
-                self::getJsonBody($settlement);
+            $response_code = wp_remote_retrieve_response_code($settlement);
+            $verification = $body;
         }
 
         // Payment Invalid (likely): offer the requirements again, with the facilitator's reason.
@@ -307,6 +326,31 @@ class ForBots extends AbstractPaywall
     }
 
     /**
+     * Say that a payment was sent and hasn't confirmed yet, and stop. It's a 202 and not a 402, which would ask for
+     * another payment: the payer sends the same one again, after Retry-After, to get the post.
+     * @param mixed $transaction The transaction, when the facilitator said.
+     * @throws \TheFrosty\WpUtilities\Exceptions\TerminationException
+     */
+    protected function sendPending(mixed $transaction): void
+    {
+        status_header(WP_Http::ACCEPTED);
+        $this->sendJsonResponse(
+            [
+                'status' => 'pending',
+                'access' => 'pending',
+                'message' => esc_html__(
+                    'The payment isn\'t confirmed yet. Don\'t pay again: send the same payment to check it.',
+                    'wp-x402'
+                ),
+                'transaction' => is_string($transaction) ? sanitize_text_field($transaction) : '',
+            ],
+            WP_Http::ACCEPTED,
+            [self::HEADER_RETRY_AFTER => (string)self::PENDING_RETRY]
+        );
+        exitOrThrow();
+    }
+
+    /**
      * Should this request get the x402 flow? Any client sending a payment does, whatever its user agent, as do
      * known AI agents (ai.robots.txt), and `?fakeBot` when debugging.
      * @return bool
@@ -350,7 +394,8 @@ class ForBots extends AbstractPaywall
     ): array|WP_Error {
         return Api::wpRemote(
             Api::getApiUrl($action),
-            $this->getFacilitatorData($action, $payment_required, $signature)
+            $this->getFacilitatorData($action, $payment_required, $signature),
+            ['timeout' => $action === Api::ACTION_SETTLE ? Api::TIMEOUT_SETTLE : Api::TIMEOUT]
         );
     }
 

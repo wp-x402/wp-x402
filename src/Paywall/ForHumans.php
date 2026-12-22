@@ -148,9 +148,15 @@ class ForHumans extends AbstractPaywall
             ['in_footer' => true, 'strategy' => 'defer']
         );
         wp_localize_script(self::SCRIPT_HANDLE, 'wpX402Paywall', [
+            'check' => esc_html__('Check my payment', 'wp-x402'),
+            'confirming' => esc_html__('Payment sent. Waiting for the blockchain to confirm it…', 'wp-x402'),
             'failed' => esc_html__('The payment didn\'t go through. Please try again.', 'wp-x402'),
             'noWallet' => esc_html__('Install a browser wallet, like Coinbase Wallet or MetaMask, to pay.', 'wp-x402'),
             'paying' => esc_html__('Confirm the payment in your wallet…', 'wp-x402'),
+            'unconfirmed' => esc_html__(
+                'Your payment isn\'t confirmed yet. You won\'t be charged again: keep this page open, and check it in a minute.', // phpcs:ignore Generic.Files.LineLength.TooLong
+                'wp-x402'
+            ),
             'unlocked' => self::UNLOCKED_ID,
             'unsupported' => esc_html__('This network can\'t be paid from the browser yet.', 'wp-x402'),
             'verifying' => esc_html__('Verifying your payment…', 'wp-x402'),

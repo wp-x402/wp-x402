@@ -42,6 +42,13 @@ class Api
     public const string PAYMENT_REQUIREMENTS = 'paymentRequirements';
     public const string PAYMENT_SIGNATURE = 'paymentSignature';
     public const string SITE_URL = 'url';
+
+    /**
+     * Seconds to wait for an answer. Settling waits for the blockchain: the API answers within 42 seconds, which leaves
+     * time to spare before the 60 seconds most web servers allow a request.
+     */
+    public const int TIMEOUT = 7;
+    public const int TIMEOUT_SETTLE = 45;
     final public const string URL = 'https://api.wp-x402.com';
 
     final public const string USER_AGENT = 'WpX402';
@@ -86,7 +93,7 @@ class Api
         $defaults = [
             'body' => json_encode($data, JSON_THROW_ON_ERROR),
             'headers' => ['Content-Type' => 'application/json'],
-            'timeout' => 7,
+            'timeout' => self::TIMEOUT,
             'user-agent' => sprintf('%s/%s; %s', self::USER_AGENT, VERSION, esc_url(get_bloginfo('url'))),
         ];
 

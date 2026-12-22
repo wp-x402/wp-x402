@@ -60,7 +60,7 @@ For more than that, style these classes. The plugin's own rules have no specific
 
 | Class | What it is |
 | --- | --- |
-| `.wp-x402-paywall` | The box on a post. While someone pays, `data-state` on it is `paying`, `verifying` or `failed`. |
+| `.wp-x402-paywall` | The box on a post. While someone pays, `data-state` on it is `paying`, `verifying`, `pending` (sent, not confirmed yet) or `failed`. |
 | `.wp-x402-paywall__pay` | The pay button, shown once a browser wallet is found |
 | `.wp-x402-paywall__status` | The line that says how the payment is going. Keep it visible: it's how people learn a payment failed. |
 | `.wp-x402-paywall__more` | The **Continue reading** link in archives |
