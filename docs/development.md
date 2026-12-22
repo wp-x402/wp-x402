@@ -55,6 +55,7 @@ CI (`.github/workflows/main.yml`) runs PHPUnit and PHP_CodeSniffer on PHP 8.4 an
 | --- | --- |
 | `wp-x402.php` | Bootstrap: the version, the services and the updater |
 | `src/Paywall/` | The paywall: `ForBots`, `ForHumans`, `ForRestAndFeeds`, and the post and category meta boxes |
+| `src/Payments/` | The payments log, and the Tools → x402 Payments page, dashboard box and CSV download that read it |
 | `src/Api/` | The calls to the API, and the bot agent list |
 | `src/License/` | The store's license client, the saved license and the daily check |
 | `src/Settings/` | The settings page sections |

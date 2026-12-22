@@ -64,6 +64,9 @@ if (is_admin()) {
     $plugin
         ->add(new License\MessageNotices())
         ->add(new License\UsageNotice())
+        ->add(new Payments\Export($container))
+        ->add(new Payments\Page($container))
+        ->add(new Payments\Widget($container))
         ->add(new Settings\Agents($container))
         ->add(new Settings\Factory($container))
         ->add(new Settings\General($container))

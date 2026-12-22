@@ -55,4 +55,16 @@ class PaymentTest extends TestCase
         $this->assertSame(0.01, Payment::toUsdc(10000));
         $this->assertSame(1.5, Payment::toUsdc(1500000));
     }
+
+    /**
+     * Test format() shows cents, and smaller amounts in full.
+     */
+    public function testFormat(): void
+    {
+        $this->assertSame('0.00 USDC', Payment::format(0));
+        $this->assertSame('0.01 USDC', Payment::format(10000));
+        $this->assertSame('0.0025 USDC', Payment::format(2500));
+        $this->assertSame('1,234.50 USDC', Payment::format(1234500000));
+        $this->assertSame('0.000001 USDC', Payment::format(1));
+    }
 }

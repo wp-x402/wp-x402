@@ -8,8 +8,13 @@ use DateTimeImmutable;
 use WpX402\WpX402\Networks\Mainnet;
 use WpX402\WpX402\Networks\Testnet;
 use WpX402\WpX402\Settings\Setting;
+use function __;
+use function max;
+use function number_format_i18n;
 use function rawurlencode;
+use function rtrim;
 use function sprintf;
+use function strlen;
 
 /**
  * A payment that settled on this site: what the payer and the site can both see on the blockchain.
@@ -17,6 +22,8 @@ use function sprintf;
  */
 readonly class Payment
 {
+
+    private const int MIN_DECIMALS = 2;
 
     /**
      * Payment constructor.
@@ -47,6 +54,22 @@ readonly class Payment
     public static function toUsdc(int $amount): float
     {
         return $amount / (10 ** Setting::USDC_DECIMALS);
+    }
+
+    /**
+     * Atomic units as people read them, such as "1,234.50 USDC": cents, and more decimals only when they're used.
+     * @param int $amount
+     * @return string
+     */
+    public static function format(int $amount): string
+    {
+        $decimals = max(
+            self::MIN_DECIMALS,
+            strlen(rtrim(sprintf('%06d', $amount % (10 ** Setting::USDC_DECIMALS)), '0'))
+        );
+
+        /* translators: %s: An amount of USDC. */
+        return sprintf(__('%s USDC', 'wp-x402'), number_format_i18n(self::toUsdc($amount), $decimals));
     }
 
     /**
