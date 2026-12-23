@@ -33,7 +33,6 @@
     "webdevcave/enum-index-accessor": "^1.0"
   },
   "require-dev": {
-    "phpunit/php-code-coverage": "^11",
     "phpunit/phpunit": "^11.1",
     "rector/rector": "^2.0",
     "roots/wordpress": "^6.8",
@@ -62,6 +61,6 @@
     "phpstan": "bash ./vendor/bin/phpstan.sh",
     "phpstan:full": "vendor/bin/phpstan analyze",
     "phpunit": "./vendor/bin/phpunit --colors --no-coverage",
-    "phpunit:coverage": "./vendor/bin/phpunit --colors --coverage-html ./tests/results && php ./tests/clover-results.php ./tests/clover.xml 10"
+    "phpunit:coverage": "./vendor/bin/phpunit --colors --coverage-html ./tests/results && ./vendor/bin/clover-results.php ./tests/clover.xml 10"
   }
 }
