@@ -4,7 +4,7 @@
  * Description: A payments middleware for WordPress.
  * Author: Austin Passy
  * Author URI: https://austin.passy.co/
- * Version: 0.4.0
+ * Version: 0.5.0
  * Requires at least: 6.7
  * Tested up to: 6.9.0
  * Requires PHP: 8.4
@@ -36,7 +36,7 @@ if (is_readable(__DIR__ . '/vendor/autoload.php')) {
 
 const GITHUB_REPOSITORY = 'wp-x402/wp-x402';
 const PLUGIN_SLUG = 'wp-x402';
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 
 $plugin = PluginFactory::create(PLUGIN_SLUG, __FILE__);
 $plugin->addServiceProvider(new ServiceProvider());
