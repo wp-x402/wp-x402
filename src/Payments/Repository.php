@@ -28,6 +28,7 @@ class Repository
     public const string DAY_FORMAT = 'Y-m-d';
     public const string KEY_AMOUNT = 'amount';
     public const string KEY_COUNT = 'count';
+    public const string KEY_LATEST = 'latest';
     public const string KEY_POST_ID = 'post_id';
     public const string TIMEZONE = 'UTC';
     private const int MAX_NETWORK = 64;
@@ -166,6 +167,39 @@ class Repository
         );
 
         return [
+            self::KEY_COUNT => (int)($row[self::KEY_COUNT] ?? 0),
+            self::KEY_AMOUNT => (int)($row[self::KEY_AMOUNT] ?? 0),
+        ];
+    }
+
+    /**
+     * How many payments came in on some networks after one, by its ID, what they add up to, and the newest one's ID.
+     * @param string[] $networks
+     * @param int $latest The ID, or 0 for every payment.
+     * @return array{latest: int, count: int, amount: int}
+     */
+    public function getNewer(array $networks, int $latest): array
+    {
+        if ($networks === []) {
+            return [self::KEY_LATEST => $latest, self::KEY_COUNT => 0, self::KEY_AMOUNT => 0];
+        }
+
+        /** @var array<string, string|null>|null $row */
+        $row = $this->wpdb->get_row(
+            $this->wpdb->prepare(
+                sprintf(
+                    'SELECT MAX(id) AS latest, COUNT(*) AS `count`, SUM(amount) AS amount FROM %%i ' .
+                    'WHERE id > %%d AND network IN (%s)',
+                    self::getPlaceholders($networks)
+                ),
+                Schema::getTable(Schema::TABLE_PAYMENTS),
+                ...[$latest, ...$networks]
+            ),
+            ARRAY_A
+        );
+
+        return [
+            self::KEY_LATEST => (int)($row[self::KEY_LATEST] ?? $latest),
             self::KEY_COUNT => (int)($row[self::KEY_COUNT] ?? 0),
             self::KEY_AMOUNT => (int)($row[self::KEY_AMOUNT] ?? 0),
         ];

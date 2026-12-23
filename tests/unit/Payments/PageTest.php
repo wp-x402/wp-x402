@@ -120,6 +120,14 @@ class PageTest extends TestCase
         $this->assertStringContainsString('https://sepolia.basescan.org/tx/0x02', $html);
         $this->assertStringContainsString('Post 999999', $html);
         $this->assertStringNotContainsString('0xmain', $html);
+        $latest = (new Report($this->payments, Api::NETWORK_TESTNET))->getPayments(1)[0]->id;
+        $this->assertStringContainsString("data-latest=\"$latest\"", $html);
+        $this->assertStringContainsString('data-wp-x402-live="payments"', $html);
+        $this->assertStringNotContainsString(
+            'data-wp-x402-live="payments"',
+            $this->renderPage([Page::ARG_PAGE => '2']),
+            'Older payments stay put.'
+        );
 
         $html = $this->renderPage([Page::ARG_NETWORK => Api::NETWORK_MAINNET, Page::ARG_PAGE => '0']);
         $this->assertStringContainsString('5.00 USDC', $html);
