@@ -11,7 +11,7 @@ _typos.toml export-ignore
 CLAUDE.md export-ignore
 composer.json export-ignore
 composer.lock export-ignore
-LICENSE export-ignore
+eslint.config.js export-ignore
 package.json export-ignore
 package-lock.json export-ignore
 phpcs-ruleset.xml export-ignore
