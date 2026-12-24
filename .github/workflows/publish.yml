@@ -1,80 +1,22 @@
-####################################################################################
-# GitHub Action:
-# Whenever creating a new release of the source code.
-####################################################################################
-# Steps to execute:
-# - Checkout the source code
-# - Run "composer install" for production (required dependencies are already under vendor/)
-# - Create a .zip file, excluding:
-#   - All hidden files (.git, .gitignore, etc)
-#   - All development files, ending in .dist or .xml
-#   - All composer files <= after installing dependencies, no need for them anymore
-#   - Markdown files concerning development
-#   - JS Package files.
-#   - Folder build/ <= created only to store the .zip file
-#   - Folder bin/ <= not needed for the plugin
-#   - Folder tests/ <= not needed for the plugin
-# - Upload the .zip file as an artifact to the action (this step is possibly optional)
-# - Upload the .zip file as a release, for download
-####################################################################################
-name: Generate Installable Plugin and Upload as Release Asset
+name: Publish
 
+# Builds the plugin's zip, with its production dependencies, and attaches it to the release. Run it by hand to get the
+# zip as a workflow artifact, without a release.
 on:
   release:
     types: [ published ]
+  workflow_dispatch:
 
-# Attaching the zip to the release needs write access to the repository's contents; the default token only reads.
 permissions:
   contents: write
 
 jobs:
-  Build:
-    name: Build and Upload Release
+  publish:
+    name: Build the zip and attach it to the release
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Use PHP 8.4
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: "8.4"
-          coverage: none
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-
-      - name: Composer install
-        run: |
-          composer update
-
-      - name: Run npm install
-        run: |
-          npm install --omit=dev
-          npm prune --production
-
-      - name: Build project for production
-        run: |
-          echo "Release Version: ${{ github.event.release.tag_name }}"
-          composer update --no-dev --optimize-autoloader
-          mkdir build
-
-      - name: Create artifact
-        uses: montudor/action-zip@v1
-        with:
-          args: zip -X -r build/${{ github.event.repository.name }}.zip . -x *.git* bin** docs node_modules/\* .* "*/\.*" *.md *.dist *.xml *.neon composer.* package*.json eslint.config.js  tests** build**
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ github.event.repository.name }}
-          path: build/${{ github.event.repository.name }}.zip
-
-      - name: Upload to release
-        uses: softprops/action-gh-release@v3
-        with:
-          files: build/${{ github.event.repository.name }}.zip
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # This token is provided by Actions, you do not need to create your own token
+      - name: Build and publish the zip
+        uses: thefrosty/wp-utilities-dev/actions/publish-plugin@main
