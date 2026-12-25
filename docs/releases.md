@@ -4,13 +4,15 @@ Sites update the plugin from this repo's **GitHub releases**, not from WordPress
 
 ## Publish a release
 
-1. Bump the version in both places in `wp-x402.php`, which must match:
+1. On a branch named `release/<version>`, such as `release/1.0.0`, bump the version in both places in `wp-x402.php`, which must match:
    - the `Version:` header
    - `const VERSION`
-2. Merge the change to `main`.
-3. Create a GitHub release with a tag that matches the version, such as `1.0.0`. Tick **Set as a pre-release** for testing versions like `0.9.0`.
-4. Publishing the release runs **Publish** (`.github/workflows/publish.yml`). It builds `wp-x402.zip`, with production dependencies and no development files, and attaches it to the release. It fails if the tag isn't the version in the plugin's header.
-5. Check that the release has `wp-x402.zip` attached, and that a test site offers the update.
+2. Merge its pull request to `main`. That runs **Publish** (`.github/workflows/publish.yml`). It builds `wp-x402.zip`, with production dependencies and no development files, and publishes the GitHub release and its tag with generated notes and the zip. It fails before releasing anything if the branch's version isn't the one in the plugin's header.
+3. Check that a test site offers the update.
+
+A version with letters, such as `1.0.0-beta1`, becomes a pre-release.
+
+You can also create a release by hand, with a tag that matches the version. **Publish** then adds the zip to it.
 
 ## Version numbers
 
